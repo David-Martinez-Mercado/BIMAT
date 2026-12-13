@@ -1,0 +1,240 @@
+@startuml SIGGAN_ER
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 5
+skinparam defaultFontSize 11
+
+title SIGGAN — Diagrama Entidad-Relación
+
+entity "**Usuario**" as U {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR <<UK>>
+  * password : VARCHAR
+  * nombre : VARCHAR
+  * apellidos : VARCHAR
+  * rol : Rol <<ENUM>>
+  * estatus : EstatusUsuario <<ENUM>>
+  telefono : VARCHAR
+  rfc : VARCHAR
+  curp : VARCHAR
+  municipio : VARCHAR
+  cedulaProfesional : VARCHAR
+  esSuperAdmin : BOOLEAN
+  esPrimario : BOOLEAN
+  creadoPorId : UUID <<FK>>
+  createdAt : TIMESTAMP
+}
+
+entity "**DocumentoUsuario**" as DU {
+  * id : UUID <<PK>>
+  --
+  * tipo : TipoDocumento <<ENUM>>
+  * nombreArchivo : VARCHAR
+  * rutaArchivo : VARCHAR
+  mimeType : VARCHAR
+  size : INTEGER
+  * usuarioId : UUID <<FK>>
+  createdAt : TIMESTAMP
+}
+
+entity "**Propietario**" as P {
+  * id : UUID <<PK>>
+  --
+  * nombre : VARCHAR
+  * apellidos : VARCHAR
+  email : VARCHAR
+  curp : VARCHAR <<UK>>
+  rfc : VARCHAR
+  telefono : VARCHAR
+  * municipio : VARCHAR
+  estado : VARCHAR
+  usuarioId : UUID <<FK>>
+  createdAt : TIMESTAMP
+}
+
+entity "**UPP**" as UPP {
+  * id : UUID <<PK>>
+  --
+  * claveUPP : VARCHAR <<UK>>
+  * nombre : VARCHAR
+  * municipio : VARCHAR
+  estado : VARCHAR
+  latitud : FLOAT
+  longitud : FLOAT
+  tipoExplotacion : VARCHAR
+  * estatusSanitario : VARCHAR
+  superficieHa : FLOAT
+  capacidadAnimales : INTEGER
+  activa : BOOLEAN
+  * propietarioId : UUID <<FK>>
+  createdAt : TIMESTAMP
+}
+
+entity "**Animal**" as A {
+  * id : UUID <<PK>>
+  --
+  * areteNacional : VARCHAR <<UK>>
+  areteExportacion : VARCHAR <<UK>>
+  rfidTag : VARCHAR <<UK>>
+  nombre : VARCHAR
+  * raza : VARCHAR
+  * sexo : Sexo <<ENUM>>
+  * fechaNacimiento : TIMESTAMP
+  color : VARCHAR
+  peso : FLOAT
+  * estatusSanitario : VARCHAR
+  proposito : VARCHAR
+  irisHash : VARCHAR
+  blockchainTokenId : VARCHAR
+  activo : BOOLEAN
+  * propietarioId : UUID <<FK>>
+  * uppId : UUID <<FK>>
+  madreId : UUID <<FK>>
+  createdAt : TIMESTAMP
+}
+
+entity "**EventoSanitario**" as ES {
+  * id : UUID <<PK>>
+  --
+  * tipo : TipoEvento <<ENUM>>
+  descripcion : TEXT
+  * fecha : TIMESTAMP
+  resultado : VARCHAR
+  mvzResponsable : VARCHAR
+  cedulaMvz : VARCHAR
+  lote : VARCHAR
+  * animalId : UUID <<FK>>
+  createdAt : TIMESTAMP
+}
+
+entity "**HistorialArete**" as HA {
+  * id : UUID <<PK>>
+  --
+  * tipoArete : VARCHAR
+  * numeroArete : VARCHAR
+  * accion : VARCHAR
+  motivo : VARCHAR
+  fecha : TIMESTAMP
+  * animalId : UUID <<FK>>
+}
+
+entity "**LecturaIoT**" as LI {
+  * id : UUID <<PK>>
+  --
+  * nodoId : VARCHAR
+  * latitud : FLOAT
+  * longitud : FLOAT
+  temperatura : FLOAT
+  rssi : INTEGER
+  bateria : FLOAT
+  ritmoCardiaco : INTEGER
+  estres : INTEGER
+  saturacionO2 : FLOAT
+  * animalId : UUID <<FK>>
+  timestamp : TIMESTAMP
+}
+
+entity "**NodoIoT**" as NI {
+  * id : UUID <<PK>>
+  --
+  nodoId : VARCHAR <<UK>>
+  * nombre : VARCHAR
+  tipo : VARCHAR
+  ubicacion : VARCHAR
+  bateria : FLOAT
+  activo : BOOLEAN
+  ultimaConexion : TIMESTAMP
+  createdAt : TIMESTAMP
+}
+
+entity "**AlertaIoT**" as AI {
+  * id : UUID <<PK>>
+  --
+  * tipo : VARCHAR
+  * mensaje : TEXT
+  severidad : VARCHAR
+  leida : BOOLEAN
+  animalId : VARCHAR
+  nodoId : VARCHAR
+  valor : FLOAT
+  umbral : FLOAT
+  timestamp : TIMESTAMP
+}
+
+entity "**Formulario**" as F {
+  * id : UUID <<PK>>
+  --
+  * tipo : TipoFormulario <<ENUM>>
+  * folio : VARCHAR <<UK>>
+  * datos : JSON
+  estatus : VARCHAR
+  pdfUrl : VARCHAR
+  hashBlockchain : VARCHAR
+  * usuarioId : UUID <<FK>>
+  createdAt : TIMESTAMP
+}
+
+entity "**OfertaMarketplace**" as OM {
+  * id : UUID <<PK>>
+  --
+  * precioSolicitado : FLOAT
+  precioOfertado : FLOAT
+  estatus : EstatusOferta <<ENUM>>
+  descripcion : TEXT
+  * animalId : UUID <<FK>>
+  * vendedorId : UUID <<FK>>
+  compradorId : UUID <<FK>>
+  fechaPublicacion : TIMESTAMP
+}
+
+entity "**BlockchainSimulada**" as BS {
+  * id : UUID <<PK>>
+  --
+  * hashActual : VARCHAR <<UK>>
+  * hashAnterior : VARCHAR
+  * tipoRegistro : VARCHAR
+  * referenciaId : VARCHAR
+  * hashDatos : VARCHAR
+  * hashFinal : VARCHAR
+  timestamp : TIMESTAMP
+}
+
+entity "**AreteDisponible**" as AD {
+  * id : UUID <<PK>>
+  --
+  * numero : VARCHAR <<UK>>
+  * tipo : VARCHAR
+  asignado : BOOLEAN
+  animalId : VARCHAR
+  createdAt : TIMESTAMP
+}
+
+' ============= RELACIONES =============
+
+U ||--o{ DU : "tiene documentos"
+U ||--o{ P : "vinculado como"
+U ||--o{ F : "genera"
+U ||--o| U : "creado por (admin)"
+
+P ||--o{ UPP : "posee"
+P ||--o{ A : "es dueño de"
+P ||--o{ OM : "vende (vendedor)"
+P ||--o{ OM : "compra (comprador)"
+
+UPP ||--o{ A : "alberga"
+
+A ||--o{ ES : "tiene eventos"
+A ||--o{ HA : "tiene historial aretes"
+A ||--o{ LI : "genera lecturas IoT"
+A ||--o{ OM : "se publica en"
+A ||--o| A : "madre de"
+
+note top of BS
+  Cada registro de Animal, EventoSanitario,
+  Propietario, UPP, etc. genera un bloque
+  en la cadena. tipoRegistro + referenciaId
+  apuntan al registro original.
+end note
+
+@enduml

@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: siggan_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/siggan_db?schema=public
+      NODE_ENV: production
+      NEST_PORT: 4000
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: http://${SIGGAN_HOST}:4000
+      JWT_SECRET: ${JWT_SECRET}
+      BLOCKCHAIN_SALT: ${BLOCKCHAIN_SALT}
+      FRONTEND_URL: http://${SIGGAN_HOST}:3000
+      IRIS_SERVICE_URL: http://iris-service:5000
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads
+      - ./Backend/iris_db.json:/app/iris_db.json
+
+  iris-service:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile.iris
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./Backend/iris_db.json:/app/iris_db.json
+
+  frontend:
+    build:
+      context: ./Frontend/siggan-web
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_GRAPHQL_URL: /graphql
+        REACT_APP_REST_API_URL: /api
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  # ── Redis (requerido por ChirpStack) ──────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save 300 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+
+  # ── MQTT Broker (puente entre gateway LoRa y ChirpStack) ──────────────────────
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./chirpstack/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  # ── ChirpStack Gateway Bridge (recibe UDP del RAK2287 → MQTT) ─────────────────
+  chirpstack-gateway-bridge:
+    image: chirpstack/chirpstack-gateway-bridge:4
+    restart: unless-stopped
+    ports:
+      - "1700:1700/udp"
+    volumes:
+      - ./chirpstack/chirpstack-gateway-bridge.toml:/etc/chirpstack-gateway-bridge/chirpstack-gateway-bridge.toml
+    depends_on:
+      - mosquitto
+
+  # ── ChirpStack Network Server ─────────────────────────────────────────────────
+  chirpstack:
+    image: chirpstack/chirpstack:4
+    restart: unless-stopped
+    command: -c /etc/chirpstack
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./chirpstack/chirpstack:/etc/chirpstack
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+      redis:
+        condition: service_started
+
+volumes:
+  postgres_data:
+  uploads_data:
+  redis_data:

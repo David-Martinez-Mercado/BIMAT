@@ -1,0 +1,199 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Emerald scale (primary) */
+  --color-primary-50: #ecfdf5;
+  --color-primary-100: #d1fae5;
+  --color-primary-200: #a7f3d0;
+  --color-primary-300: #6ee7b7;
+  --color-primary-400: #34d399;
+  --color-primary-500: #10b981;
+  --color-primary-600: #059669;
+  --color-primary-700: #047857;
+  --color-primary-800: #065f46;
+  --color-primary-900: #064e3b;
+  --color-primary-950: #022c22;
+
+  /* Semantic */
+  --color-success: #059669;
+  --color-danger: #dc2626;
+  --color-warning: #d97706;
+  --color-info: #2563eb;
+
+  /* Radii */
+  --radius-input: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-modal: 1rem;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+  --shadow-elevated: 0 4px 16px -4px rgb(0 0 0 / 0.08), 0 2px 6px -2px rgb(0 0 0 / 0.04);
+  --shadow-emerald-glow: 0 0 0 1px rgb(16 185 129 / 0.15), 0 4px 16px -2px rgb(16 185 129 / 0.25);
+
+  /* Layout */
+  --container-app: 1600px;
+
+  /* Font */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+/* ── Tokens que SÍ llegan al navegador ───────────────────
+   OJO: el bloque @theme de arriba es sintaxis de Tailwind v4, pero este
+   proyecto compila con react-scripts (que ignora postcss.config.js) y
+   public/index.html carga Tailwind v3 desde el CDN. Resultado: lo que está
+   en @theme NO se convierte en variables ni en clases. Lo que necesite
+   funcionar hoy va aquí, en CSS plano, que sí pasa por el build. */
+:root {
+  /* Acción primaria: un solo color para todo lo que el usuario "confirma"
+     (botón primario, pestaña o filtro activo, paginación). Es emerald-700 y
+     no el 600 de la marca porque blanco sobre #059669 da 3.8:1 y no llega a
+     AA (4.5:1); sobre #047857 da 5.5:1. */
+  --color-action: #047857;
+  --color-action-hover: #065f46;
+
+  /* Superficie: canvas de página (la tarjeta es blanca encima). Antes el
+     valor vivía escrito a mano en este archivo Y en Layout.tsx. */
+  --color-surface-canvas: #f4f5f5;
+
+  /* Titulares grandes: el tracking negativo evita que un 36 px+ se vea suelto */
+  --tracking-display: -0.04em;
+
+  /* Escenario oscuro (barra lateral y login): casi negro con un matiz verde,
+     no un verde saturado. El color de marca queda para lo que importa. */
+  --color-stage: #0b100e;
+  --color-stage-raised: #121a17;
+
+  /* Estas dos existian solo en @theme, que este build no procesa: la tarjeta
+     y el hover-elevate se quedaban sin sombra. Aqui si llegan. */
+  --shadow-card: 0 0 0 1px rgb(15 23 42 / 0.03), 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.06);
+  --shadow-elevated: 0 10px 28px -10px rgb(15 23 42 / 0.16), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+
+  /* Inter se importaba pero nunca se aplicaba (ver nota sobre @theme). */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.bg-action { background-color: var(--color-action); }
+.hover\:bg-action-hover:hover { background-color: var(--color-action-hover); }
+.bg-surface-canvas { background-color: var(--color-surface-canvas); }
+.tracking-display { letter-spacing: var(--tracking-display); }
+.bg-stage { background-color: var(--color-stage); }
+.bg-stage-raised { background-color: var(--color-stage-raised); }
+
+body {
+  background: var(--color-surface-canvas);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* cv11: "a" de un solo piso; ss01: digitos abiertos. Mas legibles en cifras. */
+  font-feature-settings: "cv11", "ss01";
+}
+
+h1, h2, h3 { letter-spacing: -0.015em; }
+
+/* Foco visible para quien navega con teclado. Inputs/select/textarea ya
+   traen su propio anillo (focus:ring) y quedan fuera a propósito. */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-action);
+  outline-offset: 2px;
+}
+
+/* ── Animations ───────────────────────────────────────── */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes scanLine {
+  0%   { top: 0%; opacity: 1; }
+  90%  { top: 100%; opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+  50%      { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Utility classes ──────────────────────────────────── */
+
+.animate-fade-in       { animation: fadeIn 0.4s ease-out both; }
+
+.delay-100  { animation-delay: 0.1s; }
+.delay-300  { animation-delay: 0.3s; }
+
+/* Subtle entrance for page content */
+.fade-up { animation: fadeUp 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Subtle pulsing glow (replaces aggressive pulse-ring) */
+.pulse-glow { animation: pulseGlow 2.4s ease-in-out infinite; }
+
+/* Toast entrance */
+.animate-toast-in { animation: toastIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Item de la barra lateral: sin vidrio ni brillo. El activo se marca con una
+   barra de 2 px y un fondo apenas mas claro; es el unico acento de color. */
+.glass-hover {
+  position: relative;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.glass-hover:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.glass-hover.is-active {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 2px 0 0 0 #34d399;
+}
+
+/* Hover elevation */
+.hover-elevate {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.hover-elevate:hover {
+  box-shadow: var(--shadow-elevated);
+  transform: translateY(-1px);
+}
+
+/* Scan line for iris */
+.scan-line {
+  position: absolute;
+  left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.85), transparent);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+  animation: scanLine 2.4s ease-in-out infinite;
+}
+
+/* Shimmer skeleton */
+.skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s infinite;
+}
+
+/* Quien pide menos movimiento (sistema operativo) no recibe animación: ni la
+   entrada de página, ni el pulso del contador, ni la línea de escaneo. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

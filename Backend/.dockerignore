@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-nest/
+.env
+uploads/
+__pycache__/
+*.pyc
+iris_db.json
+.git/

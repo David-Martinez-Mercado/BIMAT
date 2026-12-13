@@ -1,0 +1,99 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AuthUser } from '../../auth/decorators/current-user.decorator';
+import { TipoRegistro } from './blockchain.service';
+
+const TIPOS_VALIDOS: TipoRegistro[] = ['animal', 'evento', 'certificado', 'venta', 'usuario', 'propietario', 'upp', 'formulario', 'historial_arete', 'documento'];
+
+// Espejo de routes/blockchain.ts — consultas/listados de la cadena, separado del
+// servicio criptográfico core para mantener este último como port 1:1 puro.
+@Injectable()
+export class BlockchainQueriesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async cadena(page = 1, limit = 50, tipo?: string) {
+    const where: Prisma.BlockchainSimuladaWhereInput = tipo && TIPOS_VALIDOS.includes(tipo as TipoRegistro) ? { tipoRegistro: tipo } : {};
+    const [total, bloques] = await Promise.all([
+      this.prisma.blockchainSimulada.count({ where }),
+      this.prisma.blockchainSimulada.findMany({ where, orderBy: { timestamp: 'desc' }, skip: (page - 1) * limit, take: limit }),
+    ]);
+    return { total, pagina: page, porPagina: limit, totalPaginas: Math.ceil(total / limit), bloques };
+  }
+
+  async alertas(page = 1, limit = 50, tipoAlerta?: string) {
+    const where: Prisma.LogIntegridadWhereInput = tipoAlerta ? { tipoAlerta } : {};
+    const [total, logs] = await Promise.all([
+      this.prisma.logIntegridad.count({ where }),
+      this.prisma.logIntegridad.findMany({ where, orderBy: { timestamp: 'desc' }, skip: (page - 1) * limit, take: limit }),
+    ]);
+    const resumen = await this.prisma.logIntegridad.groupBy({ by: ['tipoAlerta'], _count: { tipoAlerta: true }, orderBy: { _count: { tipoAlerta: 'desc' } } });
+    return { total, pagina: page, resumen, logs };
+  }
+
+  async limpiarAlertas() {
+    const { count } = await this.prisma.logIntegridad.deleteMany({});
+    return { mensaje: `${count} alertas eliminadas del historial` };
+  }
+
+  private async verificarAccesoAuditoria(user: AuthUser, tipo: TipoRegistro, id: string): Promise<{ permitido: boolean; motivo?: string }> {
+    if (['ADMIN', 'SUPER_ADMIN', 'MVZ'].includes(user.rol)) return { permitido: true };
+
+    if (user.rol === 'PRODUCTOR') {
+      const prop = await this.prisma.propietario.findFirst({ where: { usuarioId: user.id }, select: { id: true } });
+      if (!prop) return { permitido: false, motivo: 'Sin perfil de propietario' };
+
+      switch (tipo) {
+        case 'animal': {
+          const a = await this.prisma.animal.findFirst({ where: { id, propietarioId: prop.id } });
+          return a ? { permitido: true } : { permitido: false, motivo: 'No eres propietario de este animal' };
+        }
+        case 'venta': {
+          const o = await this.prisma.ofertaMarketplace.findFirst({ where: { id, OR: [{ vendedorId: prop.id }, { compradorId: prop.id }] } });
+          return o ? { permitido: true } : { permitido: false, motivo: 'No participaste en esta transacción' };
+        }
+        case 'evento': {
+          const e = await this.prisma.eventoSanitario.findFirst({ where: { id, animal: { propietarioId: prop.id } } });
+          return e ? { permitido: true } : { permitido: false, motivo: 'Evento no pertenece a tus animales' };
+        }
+        default:
+          return { permitido: false, motivo: 'Tipo de auditoría restringido a ADMIN/MVZ' };
+      }
+    }
+
+    return { permitido: false, motivo: 'Rol no reconocido' };
+  }
+
+  async auditoria(user: AuthUser, tipo: TipoRegistro, id: string) {
+    const acceso = await this.verificarAccesoAuditoria(user, tipo, id);
+    if (!acceso.permitido) throw new ForbiddenException(acceso.motivo ?? 'Acceso denegado');
+
+    const [bloques, logs] = await Promise.all([
+      this.prisma.blockchainSimulada.findMany({ where: { tipoRegistro: tipo, referenciaId: id }, orderBy: { timestamp: 'asc' } }),
+      this.prisma.logIntegridad.findMany({ where: { tipoRegistro: tipo, referenciaId: id }, orderBy: { timestamp: 'desc' }, take: 20 }),
+    ]);
+
+    let bloquesVentas: typeof bloques = [];
+    let logsVentas: typeof logs = [];
+    if (tipo === 'animal') {
+      const ofertas = await this.prisma.ofertaMarketplace.findMany({ where: { animalId: id, estatus: 'TRANSFERIDA' }, select: { id: true } });
+      if (ofertas.length > 0) {
+        const ofertaIds = ofertas.map((o) => o.id);
+        [bloquesVentas, logsVentas] = await Promise.all([
+          this.prisma.blockchainSimulada.findMany({ where: { tipoRegistro: 'venta', referenciaId: { in: ofertaIds } }, orderBy: { timestamp: 'asc' } }),
+          this.prisma.logIntegridad.findMany({ where: { tipoRegistro: 'venta', referenciaId: { in: ofertaIds } }, orderBy: { timestamp: 'desc' }, take: 20 }),
+        ]);
+      }
+    }
+
+    const todosBloques = [...bloques, ...bloquesVentas].sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+    const todosLogs = [...logs, ...logsVentas].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime()).slice(0, 30);
+
+    return {
+      tipo, referenciaId: id, totalRegistros: todosBloques.length,
+      primerRegistro: todosBloques[0]?.timestamp ?? null,
+      ultimoRegistro: todosBloques[todosBloques.length - 1]?.timestamp ?? null,
+      historialBloques: todosBloques, logsIntegridad: todosLogs,
+    };
+  }
+}

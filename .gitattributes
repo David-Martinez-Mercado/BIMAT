@@ -1,0 +1,10 @@
+# Los scripts corren en el servidor Ubuntu. Sin esto, git los saca con CRLF en
+# Windows (core.autocrlf=true) y al llegar allá fallan con
+# "bad interpreter: /usr/bin/env bash^M" — un error que no dice nada sobre su
+# causa real.
+*.sh text eol=lf
+
+# Igual para lo que interpreta el contenedor o Postgres.
+*.sql text eol=lf
+Dockerfile* text eol=lf
+*.toml text eol=lf

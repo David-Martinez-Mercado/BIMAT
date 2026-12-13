@@ -1,0 +1,10 @@
+{
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "src",
+  "entryFile": "main",
+  "compilerOptions": {
+    "outDir": "dist-nest",
+    "deleteOutDir": true,
+    "tsConfigPath": "tsconfig.nest.json"
+  }
+}

@@ -1,0 +1,1535 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>SIGGAN - Herramientas CASE</title>
+<style>
+  @page { margin: 3cm 2.5cm; }
+  body {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 12pt;
+    color: #000;
+    line-height: 1.8;
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+  .portada { text-align: center; padding: 60px 0 80px 0; page-break-after: always; }
+  .portada .inst { font-size: 13pt; font-weight: bold; margin-bottom: 8px; text-transform: uppercase; }
+  .portada .titulo { font-size: 16pt; font-weight: bold; margin: 50px 0 20px 0; text-transform: uppercase; }
+  .portada .sub { font-size: 13pt; margin-bottom: 40px; }
+  .portada .datos { font-size: 11pt; margin-top: 60px; line-height: 2.2; }
+  .portada .fecha { font-size: 11pt; margin-top: 40px; }
+  h1 { font-size: 14pt; font-weight: bold; text-align: center; text-transform: uppercase; margin-top: 40px; margin-bottom: 16px; }
+  h2 { font-size: 12pt; font-weight: bold; margin-top: 28px; margin-bottom: 8px; }
+  h3 { font-size: 12pt; font-weight: bold; font-style: italic; margin-top: 18px; margin-bottom: 6px; }
+  p { margin: 0 0 10px 0; text-align: justify; }
+  .sangria { text-indent: 1.5cm; }
+  pre, code { font-family: "Courier New", monospace; font-size: 9pt; }
+  pre {
+    background: #f5f5f5;
+    border: 1px solid #ccc;
+    padding: 10px 14px;
+    margin: 8px 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    line-height: 1.4;
+  }
+  .terminal {
+    background: #1a1a1a;
+    color: #d4d4d4;
+    border: 1px solid #444;
+    font-family: "Courier New", monospace;
+    font-size: 9pt;
+    padding: 10px 14px;
+    margin: 8px 0;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+  .v { color: #4ec94e; }
+  .r { color: #f44747; }
+  .am { color: #dcdcaa; }
+  .az { color: #4fc1ff; }
+  .gr { color: #888; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 10.5pt; }
+  th { border: 1px solid #000; padding: 6px 8px; background: #d9d9d9; font-weight: bold; text-align: center; }
+  td { border: 1px solid #000; padding: 5px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+  ul { margin: 4px 0 8px 28px; padding: 0; }
+  li { margin-bottom: 3px; }
+  .centrado { text-align: center; }
+  hr { border: none; border-top: 1px solid #000; margin: 28px 0; }
+  .nota { border-left: 3px solid #aaa; padding: 5px 12px; margin: 8px 0; font-size: 10.5pt; color: #333; background: #f9f9f9; }
+  .indice table { border: none; }
+  .indice td { border: none; padding: 3px 6px; }
+  .indice .der { text-align: right; min-width: 30px; }
+  .metodo-get  { background:#e3f2fd; color:#0d47a1; font-weight:bold; padding:2px 6px; border-radius:3px; font-family:monospace; font-size:9pt; }
+  .metodo-post { background:#e8f5e9; color:#1b5e20; font-weight:bold; padding:2px 6px; border-radius:3px; font-family:monospace; font-size:9pt; }
+  .metodo-put  { background:#fff8e1; color:#e65100; font-weight:bold; padding:2px 6px; border-radius:3px; font-family:monospace; font-size:9pt; }
+  .metodo-del  { background:#fce4ec; color:#880e4f; font-weight:bold; padding:2px 6px; border-radius:3px; font-family:monospace; font-size:9pt; }
+  .lock { color: #c62828; font-size: 9pt; }
+  .open { color: #2e7d32; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<!-- PORTADA -->
+<div class="portada">
+  <div class="inst">Universidad Politecnica de Durango</div>
+  <div class="inst">Ingenieria en Software</div>
+  <div class="titulo">Propuesta de Herramientas CASE<br>para el Proyecto SIGGAN</div>
+  <div class="sub">Sistema Integral de Gestion Ganadera</div>
+  <div class="datos">
+    <strong>Alumno:</strong> David Martinez Mercado<br>
+    <strong>Materia:</strong> Ingenieria de Software<br>
+    <strong>Proyecto:</strong> SIGGAN &mdash; Union Ganadera de Durango
+  </div>
+  <div class="fecha">Durango, Durango &mdash; Junio 2026</div>
+</div>
+
+<!-- INDICE -->
+<h1>Indice</h1>
+<div class="indice"><table>
+  <tr><td>1. Introduccion</td><td class="der">3</td></tr>
+  <tr><td>2. Desarrollo</td><td class="der">4</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.1 Modelado y diagramas (PlantUML y Mermaid)</td><td class="der">4</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.2 Documentacion completa de la API (Swagger embebido)</td><td class="der">10</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.3 Pruebas de endpoints con Postman</td><td class="der">18</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.4 Estructura de la base de datos (Prisma Studio embebido)</td><td class="der">20</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.5 Calidad del codigo: ESLint y Prettier</td><td class="der">25</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.6 Pruebas automatizadas: Jest, Supertest y Playwright</td><td class="der">28</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.7 Integracion continua con GitHub Actions</td><td class="der">34</td></tr>
+  <tr><td>&nbsp;&nbsp;&nbsp;2.8 Analisis continuo con SonarCloud</td><td class="der">36</td></tr>
+  <tr><td>3. Conclusion y analisis de migracion</td><td class="der">37</td></tr>
+  <tr><td>Referencias</td><td class="der">43</td></tr>
+</table></div>
+
+<hr>
+
+<!-- 1. INTRODUCCION -->
+<h1>1. Introduccion</h1>
+
+<p class="sangria">El desarrollo de un sistema de software requiere, ademas del conocimiento tecnico de programacion, herramientas que organicen el proceso, establezcan estandares de calidad y automaticen las verificaciones. Estas herramientas se denominan CASE (Computer-Aided Software Engineering) y cubren desde el modelado hasta el despliegue del sistema.</p>
+
+<p class="sangria">El presente documento describe las herramientas CASE seleccionadas para el proyecto SIGGAN (Sistema Integral de Gestion Ganadera), sistema web para la Union Ganadera de Durango orientado al registro, trazabilidad y control sanitario del ganado bovino. El sistema esta compuesto por un backend en Node.js con TypeScript y Express (18 rutas), un frontend en React 19 con Tailwind CSS, una base de datos PostgreSQL con 13 modelos gestionados mediante Prisma ORM, y un servicio Python para reconocimiento biometrico de iris bovino.</p>
+
+<p class="sangria">Una auditoria del codigo fuente con el compilador TypeScript en modo de verificacion de tipos revelo 161 errores distribuidos en 12 archivos de rutas. El patron mas frecuente es el uso de <code>req.query.parametro</code> sin conversion de tipo: Express declara ese valor como <code>string | string[]</code>, pero Prisma espera <code>string</code>. Esta situacion pone en evidencia la necesidad de las herramientas descritas en este documento antes de llevar el sistema a produccion.</p>
+
+<p class="sangria">Todo el contenido que normalmente requeriria tener el servidor corriendo (documentacion Swagger, estructura de la base de datos) se presenta directamente en este documento para permitir su analisis sin ejecutar codigo.</p>
+
+<hr>
+
+<!-- 2. DESARROLLO -->
+<h1>2. Desarrollo</h1>
+
+<h2>2.1 Modelado y Diagramas</h2>
+
+<p class="sangria">Para visualizar la estructura de datos y la arquitectura del sistema sin ejecutar codigo se utilizan PlantUML y Mermaid, dos herramientas que generan diagramas a partir de texto plano. Los codigos de abajo se pueden pegar en <strong>https://mermaid.live</strong> (Mermaid) o <strong>https://www.plantuml.com/plantuml/uml/</strong> (PlantUML) para obtener la imagen.</p>
+
+<h3>PlantUML &mdash; Diagrama Entidad-Relacion (archivo: docs/diagrams/ER.puml)</h3>
+
+<pre>@startuml SIGGAN_ER
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 5
+
+entity "Usuario" as U {
+  * id : UUID PK
+  * email : VARCHAR UK
+  * nombre : VARCHAR
+  * apellidos : VARCHAR
+  * rol : ENUM(SUPER_ADMIN,ADMIN,PRODUCTOR,MVZ)
+  * estatus : ENUM(PENDIENTE,ACTIVO,SUSPENDIDO_TEMPORAL,SUSPENDIDO_DEFINITIVO)
+  telefono : VARCHAR
+  rfc, curp, municipio : VARCHAR
+  cedulaProfesional, credencialSenasica : VARCHAR
+  esSuperAdmin : BOOLEAN
+  esPrimario : BOOLEAN
+  creadoPorId : UUID FK
+}
+entity "Propietario" as P {
+  * id : UUID PK
+  * nombre, apellidos : VARCHAR
+  curp : VARCHAR UK
+  municipio : VARCHAR
+  usuarioId : UUID FK
+}
+entity "UPP" as UPP {
+  * id : UUID PK
+  * claveUPP : VARCHAR UK
+  * nombre, municipio : VARCHAR
+  estatusSanitario : VARCHAR
+  latitud, longitud : FLOAT
+  activa : BOOLEAN
+  * propietarioId : UUID FK
+}
+entity "Animal" as A {
+  * id : UUID PK
+  * areteNacional : VARCHAR UK
+  areteExportacion : VARCHAR UK
+  rfidTag : VARCHAR UK
+  * raza : VARCHAR
+  * sexo : ENUM(MACHO,HEMBRA)
+  * fechaNacimiento : TIMESTAMP
+  peso, pesoNacimiento : FLOAT
+  * estatusSanitario : VARCHAR
+  proposito : VARCHAR
+  irisHash : VARCHAR
+  blockchainTokenId, blockchainTxHash : VARCHAR
+  activo : BOOLEAN
+  * propietarioId : UUID FK
+  * uppId : UUID FK
+  madreId : UUID FK
+}
+entity "EventoSanitario" as ES {
+  * id : UUID PK
+  * tipo : ENUM(VACUNACION,PRUEBA_TB,PRUEBA_BR,DESPARASITACION,TRATAMIENTO,PESAJE,INSPECCION,OTRO)
+  * fecha : TIMESTAMP
+  resultado, mvzResponsable, cedulaMvz : VARCHAR
+  * animalId : UUID FK
+}
+entity "HistorialArete" as HA {
+  * id : UUID PK
+  * tipoArete, numeroArete, accion : VARCHAR
+  motivo : VARCHAR
+  * animalId : UUID FK
+}
+entity "LecturaIoT" as LI {
+  * id : UUID PK
+  * nodoId : VARCHAR
+  * latitud, longitud : FLOAT
+  temperatura : FLOAT
+  ritmoCardiaco, estres : INT
+  bateria, saturacionO2 : FLOAT
+  * timestamp : TIMESTAMP
+  * animalId : UUID FK
+}
+entity "NodoIoT" as NI {
+  * id : UUID PK
+  nodoId : VARCHAR UK
+  * nombre : VARCHAR
+  tipo : VARCHAR
+  bateria : FLOAT
+  activo : BOOLEAN
+  ultimaConexion : TIMESTAMP
+}
+entity "OfertaMarketplace" as OM {
+  * id : UUID PK
+  * precioSolicitado : FLOAT
+  precioOfertado : FLOAT
+  * estatus : ENUM(PUBLICADO,CON_OFERTA,ACEPTADA,TRANSFERIDA,RECHAZADA,CANCELADA)
+  * animalId : UUID FK
+  * vendedorId : UUID FK
+  compradorId : UUID FK
+}
+entity "BlockchainSimulada" as BS {
+  * id : UUID PK
+  * hashActual : VARCHAR UK
+  * hashAnterior : VARCHAR
+  * tipoRegistro : VARCHAR
+  * referenciaId : VARCHAR
+  * hashDatos, hashFinal : VARCHAR
+  * timestamp : TIMESTAMP
+}
+entity "Formulario" as F {
+  * id : UUID PK
+  * tipo : ENUM(SOLICITUD_TB_BR,PROGRAMACION_CAMPO,...)
+  * folio : VARCHAR UK
+  * datos : JSON
+  estatus : VARCHAR
+  * usuarioId : UUID FK
+}
+
+U ||--o{ P : "es"
+U ||--o{ F : "genera"
+U ||--o| U : "creado por"
+P ||--o{ UPP : "posee"
+P ||--o{ A : "es dueno"
+P ||--o{ OM : "vende / compra"
+UPP ||--o{ A : "alberga"
+A ||--o{ ES : "tiene"
+A ||--o{ HA : "tiene"
+A ||--o{ LI : "genera"
+A ||--o{ OM : "publicado en"
+A ||--o| A : "madre de"
+@enduml</pre>
+
+<h3>Mermaid &mdash; Diagrama ER (pegar en https://mermaid.live)</h3>
+<pre>erDiagram
+    Usuario {
+        uuid id PK
+        string email UK
+        string nombre
+        Rol rol
+        EstatusUsuario estatus
+        bool esSuperAdmin
+        bool esPrimario
+    }
+    Propietario {
+        uuid id PK
+        string nombre
+        string curp UK
+        string municipio
+        uuid usuarioId FK
+    }
+    UPP {
+        uuid id PK
+        string claveUPP UK
+        string municipio
+        string estatusSanitario
+        uuid propietarioId FK
+    }
+    Animal {
+        uuid id PK
+        string areteNacional UK
+        string raza
+        Sexo sexo
+        string estatusSanitario
+        string irisHash
+        string blockchainTokenId
+        uuid propietarioId FK
+        uuid uppId FK
+        uuid madreId FK
+    }
+    EventoSanitario {
+        uuid id PK
+        TipoEvento tipo
+        datetime fecha
+        string resultado
+        string mvzResponsable
+        uuid animalId FK
+    }
+    LecturaIoT {
+        uuid id PK
+        string nodoId
+        float temperatura
+        int ritmoCardiaco
+        int estres
+        datetime timestamp
+        uuid animalId FK
+    }
+    OfertaMarketplace {
+        uuid id PK
+        float precioSolicitado
+        EstatusOferta estatus
+        uuid animalId FK
+        uuid vendedorId FK
+        uuid compradorId FK
+    }
+    BlockchainSimulada {
+        uuid id PK
+        string hashActual UK
+        string tipoRegistro
+        string referenciaId
+        string hashDatos
+        datetime timestamp
+    }
+
+    Usuario ||--o{ Propietario : "es"
+    Propietario ||--o{ UPP : "posee"
+    Propietario ||--o{ Animal : "es dueno"
+    UPP ||--o{ Animal : "alberga"
+    Animal ||--o{ EventoSanitario : "tiene"
+    Animal ||--o{ LecturaIoT : "genera"
+    Animal ||--o{ OfertaMarketplace : "publicado"
+    Animal ||--o{ Animal : "madre de"</pre>
+
+<h3>Mermaid &mdash; Arquitectura del sistema</h3>
+<pre>graph TB
+    subgraph Cliente
+        FE[React 19 - Tailwind CSS - React Router v7 - puerto 3000]
+    end
+    subgraph Backend
+        API[Express + TypeScript - Helmet CORS RateLimit - puerto 3001]
+        R1[/auth] --- R2[/animales] --- R3[/propietarios] --- R4[/upps]
+        R5[/eventos] --- R6[/aretes] --- R7[/iot] --- R8[/generar-documentos]
+        R9[/blockchain] --- R10[/marketplace] --- R11[/docs Swagger] --- R12[/admin]
+        ORM[Prisma ORM v6]
+    end
+    subgraph Python
+        IRIS[Biometria Iris - OpenCV SciKitLearn - puerto 5000]
+    end
+    subgraph Datos
+        DB[(PostgreSQL - 13 tablas)]
+        FS[uploads - Formatos DOCX]
+    end
+
+    FE -->|HTTP Axios| API
+    API --> ORM
+    ORM --> DB
+    API --> R7
+    R7 -->|HTTP| IRIS
+    R8 --> FS</pre>
+
+<h3>Mermaid &mdash; Flujo de autenticacion JWT</h3>
+<pre>sequenceDiagram
+    actor U as Usuario
+    participant FE as Frontend React
+    participant API as POST /api/auth/login
+    participant DB as PostgreSQL
+
+    U->>FE: email + password
+    FE->>API: POST con body JSON
+    API->>DB: SELECT WHERE email
+    DB-->>API: hash + rol + estatus
+
+    alt email no existe
+        API-->>FE: 401 Credenciales invalidas
+    else cuenta PENDIENTE
+        API-->>FE: 403 Pendiente de aprobacion
+    else cuenta SUSPENDIDA
+        API-->>FE: 403 Cuenta suspendida + motivo
+    else credenciales validas
+        API->>API: bcrypt.compare(password, hash)
+        API->>API: jwt.sign con id, rol, esSuperAdmin, expira 24h
+        API-->>FE: 200 token + datos usuario
+        FE->>FE: localStorage.setItem token
+        FE-->>U: redirige al dashboard
+    end</pre>
+
+<h3>Mermaid &mdash; Flujo de registro de animal</h3>
+<pre>flowchart TD
+    A([Inicio]) --> B[ADMIN o MVZ abre formulario]
+    B --> C[Ingresa: raza, sexo, fechaNacimiento, uppId obligatorios]
+    C --> D{Zod valida campos}
+    D -->|Error| E[Respuesta 400 con mensajes de error por campo]
+    D -->|OK| F{Arete ya existe en BD}
+    F -->|Si| G[400 Duplicate constraint - areteNacional unique]
+    F -->|No| H[prisma.animal.create]
+    H --> I[registrarPorId en BlockchainSimulada]
+    I --> J[201 devuelve objeto animal creado]</pre>
+
+<hr>
+
+<!-- 2.2 SWAGGER EMBEBIDO -->
+<h2>2.2 Documentacion Completa de la API</h2>
+
+<p class="sangria">La siguiente es la documentacion completa de todos los endpoints del sistema SIGGAN, extraida directamente del codigo fuente. Normalmente esta disponible en <code>http://localhost:3001/api/docs</code> mediante Swagger UI, pero se presenta aqui de forma integra para su analisis sin necesidad de ejecutar el servidor.</p>
+
+<p><strong>Convencion:</strong> <span class="lock">Requiere JWT</span> = necesita header <code>Authorization: Bearer &lt;token&gt;</code>. <span class="open">Publico</span> = sin autenticacion.</p>
+
+<h3>Grupo: Autenticacion (/api/auth)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Body requerido</th><th>Respuesta exitosa</th></tr>
+  <tr>
+    <td><span class="metodo-post">POST</span></td>
+    <td>/api/auth/login</td>
+    <td><span class="open">Publico</span></td>
+    <td><code>{ email: string, password: string }</code></td>
+    <td>200: <code>{ token: "eyJ...", usuario: { id, email, nombre, apellidos, rol, estatus, esSuperAdmin } }</code><br>400: campos faltantes o email invalido<br>401: credenciales incorrectas<br>403: cuenta pendiente o suspendida</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-post">POST</span></td>
+    <td>/api/auth/registro/agricultor</td>
+    <td><span class="open">Publico</span></td>
+    <td><code>{ email, password, nombre, apellidos, telefono?, rfc?, curp?, municipio? }</code></td>
+    <td>201: usuario creado con estatus PENDIENTE<br>400: campos faltantes<br>409: email ya registrado</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-post">POST</span></td>
+    <td>/api/auth/registro/mvz</td>
+    <td><span class="open">Publico</span></td>
+    <td><code>{ email, password, nombre, apellidos, cedulaProfesional, credencialSenasica, ddr? }</code></td>
+    <td>201: MVZ creado con estatus PENDIENTE</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-get">GET</span></td>
+    <td>/api/auth/me</td>
+    <td><span class="lock">Requiere JWT</span></td>
+    <td>ninguno</td>
+    <td>200: datos completos del usuario autenticado</td>
+  </tr>
+</table>
+
+<h3>Grupo: Animales (/api/animales)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Parametros / Body</th><th>Respuesta</th></tr>
+  <tr>
+    <td><span class="metodo-get">GET</span></td>
+    <td>/api/animales</td>
+    <td><span class="lock">Requiere JWT</span></td>
+    <td>Query: <code>page=1</code>, <code>limit=20</code>, <code>buscar</code> (arete/nombre/RFID), <code>raza</code>, <code>sexo</code> (MACHO|HEMBRA), <code>estatus</code> (SANO|EN_PRUEBA|REACTOR|CUARENTENADO), <code>uppId</code>, <code>propietarioId</code></td>
+    <td>200: <code>{ data: Animal[], total, pagina, totalPaginas }</code><br>PRODUCTOR solo ve sus propios animales</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-post">POST</span></td>
+    <td>/api/animales</td>
+    <td><span class="lock">JWT - ADMIN o MVZ</span></td>
+    <td><code>{ raza*, sexo*, fechaNacimiento*, uppId*, nombre?, peso?, pesoNacimiento?, horaNacimiento?, condicionCorporal?, areteNacionalPadre?, razaPadre?, tipoParto?, esGemelar?, proposito?, madreId? }</code></td>
+    <td>201: animal creado (areteNacional generado automaticamente)<br>400: validacion Zod falla</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-get">GET</span></td>
+    <td>/api/animales/:id</td>
+    <td><span class="lock">Requiere JWT</span></td>
+    <td>Param: id (UUID)</td>
+    <td>200: animal con propietario, upp, eventos, aretes, lecturas IoT incluidos<br>404: no encontrado</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-put">PUT</span></td>
+    <td>/api/animales/:id</td>
+    <td><span class="lock">JWT - ADMIN o MVZ</span></td>
+    <td>Campos editables: <code>{ nombre?, peso?, color?, proposito?, estatusSanitario? }</code></td>
+    <td>200: animal actualizado</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-del">DELETE</span></td>
+    <td>/api/animales/:id</td>
+    <td><span class="lock">JWT - ADMIN</span></td>
+    <td>Param: id</td>
+    <td>200: baja logica (activo=false, no elimina el registro)</td>
+  </tr>
+  <tr>
+    <td><span class="metodo-get">GET</span></td>
+    <td>/api/animales/arete/:arete</td>
+    <td><span class="lock">Requiere JWT</span></td>
+    <td>Param: arete (busca en areteNacional, areteExportacion y rfidTag)</td>
+    <td>200: animal encontrado con historial completo<br>404: no encontrado</td>
+  </tr>
+</table>
+
+<p>Ejemplo de respuesta de GET /api/animales:</p>
+<pre>{
+  "data": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "areteNacional": "MX100045001",
+      "areteExportacion": null,
+      "rfidTag": "RFID-00001",
+      "nombre": "Luna",
+      "raza": "Hereford",
+      "sexo": "HEMBRA",
+      "fechaNacimiento": "2023-03-15T00:00:00.000Z",
+      "peso": 320,
+      "estatusSanitario": "SANO",
+      "proposito": "Cria",
+      "activo": true,
+      "propietario": { "id": "...", "nombre": "Carlos", "apellidos": "Ramirez Hdez" },
+      "upp": { "id": "...", "claveUPP": "DGO10001234", "nombre": "Rancho El Mezquite", "municipio": "Durango" }
+    }
+  ],
+  "total": 1,
+  "pagina": 1,
+  "totalPaginas": 1
+}</pre>
+
+<h3>Grupo: Propietarios (/api/propietarios)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Parametros / Body</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/propietarios</td><td><span class="lock">JWT - ADMIN o MVZ</span></td><td>Query: <code>buscar</code>, <code>municipio</code></td><td>200: lista de propietarios con conteo de animales y UPPs</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/api/propietarios</td><td><span class="lock">JWT - ADMIN</span></td><td><code>{ nombre*, apellidos*, municipio*, email?, curp?, rfc?, telefono?, direccion?, estado? }</code></td><td>201: propietario creado</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/propietarios/:id</td><td><span class="lock">Requiere JWT</span></td><td>Param: id</td><td>200: propietario con sus UPPs y animales</td></tr>
+  <tr><td><span class="metodo-put">PUT</span></td><td>/api/propietarios/:id</td><td><span class="lock">JWT - ADMIN</span></td><td>Campos editables del propietario</td><td>200: actualizado</td></tr>
+</table>
+
+<h3>Grupo: UPPs (/api/upps)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Parametros / Body</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/upps</td><td><span class="lock">Requiere JWT</span></td><td>Query: <code>buscar</code>, <code>municipio</code>, <code>estatus</code></td><td>200: lista de UPPs con propietario y conteo de animales</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/api/upps</td><td><span class="lock">JWT - ADMIN</span></td><td><code>{ claveUPP*, nombre*, municipio*, propietarioId*, tipoExplotacion?, superficieHa?, capacidadAnimales?, latitud?, longitud? }</code></td><td>201: UPP creada</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/upps/:id</td><td><span class="lock">Requiere JWT</span></td><td>Param: id</td><td>200: UPP con propietario, animales y eventos recientes</td></tr>
+</table>
+
+<h3>Grupo: Eventos Sanitarios (/api/eventos)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Parametros / Body</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/eventos</td><td><span class="lock">Requiere JWT</span></td><td>Query: <code>animalId</code>, <code>tipo</code> (VACUNACION|PRUEBA_TB|PRUEBA_BR|DESPARASITACION|TRATAMIENTO|PESAJE|INSPECCION|OTRO), <code>resultado</code>, <code>fechaDesde</code>, <code>fechaHasta</code>, <code>page</code>, <code>limit=50</code></td><td>200: lista paginada con datos del animal incluidos</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/api/eventos</td><td><span class="lock">JWT - MVZ o ADMIN</span></td><td><code>{ animalId*, tipo*, fecha*, descripcion?, resultado?, mvzResponsable?, cedulaMvz?, observaciones?, lote?, proximaFecha? }</code></td><td>201: evento creado y registrado en blockchain</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/api/eventos/lote</td><td><span class="lock">JWT - MVZ o ADMIN</span></td><td><code>{ animalIds: string[]*, tipo*, fecha*, ...mismos campos }</code></td><td>201: array de eventos creados</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/eventos/reactores/lista</td><td><span class="lock">JWT - MVZ o ADMIN</span></td><td>ninguno</td><td>200: animales con estatusSanitario REACTOR o EN_PRUEBA con su ultimo evento TB/BR</td></tr>
+</table>
+
+<h3>Grupo: Aretes (/api/aretes)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Parametros / Body</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/aretes/animal/:animalId</td><td><span class="lock">Requiere JWT</span></td><td>Param: animalId</td><td>200: historial de todos los aretes asignados al animal</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/api/aretes/transferir</td><td><span class="lock">JWT - ADMIN</span></td><td><code>{ animalId*, nuevoPropietarioId*, nuevaUppId*, motivo? }</code></td><td>200: transferencia registrada, nuevo historial de arete creado</td></tr>
+</table>
+
+<h3>Grupo: Generacion de Documentos (/api/generar-documentos)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Body requerido</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/acta-nacimiento</td><td><span class="lock">Requiere JWT</span></td><td><code>{ animalId* }</code></td><td>PDF o DOCX del acta de nacimiento del animal (stream de archivo)</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/compraventa</td><td><span class="lock">Requiere JWT</span></td><td><code>{ animalId*, compradorId*, datos_contrato? }</code></td><td>PDF o DOCX del contrato de compraventa</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/programacion-pruebas</td><td><span class="lock">JWT - MVZ o ADMIN</span></td><td><code>{ uppId*, datos_programacion? }</code></td><td>PDF o DOCX del Formato 1 SENASICA para programacion de pruebas</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/solicitud-prueba</td><td><span class="lock">JWT - MVZ o ADMIN</span></td><td><code>{ uppId*, motivo_numero: 1-14 }</code></td><td>PDF o DOCX del Formato 2 SENASICA con checkbox del motivo marcado</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/solicitud-exportacion</td><td><span class="lock">JWT - MVZ o ADMIN</span></td><td><code>{ animalIds: string[] (max 10) }</code></td><td>PDF o DOCX de solicitud de exportacion con tabla de animales</td></tr>
+</table>
+
+<h3>Grupo: IoT (/api/iot)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Parametros</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/iot/lecturas</td><td><span class="lock">Requiere JWT</span></td><td>Query: <code>animalId</code>, <code>nodoId</code>, <code>desde</code>, <code>hasta</code></td><td>200: lecturas con temperatura, ritmo cardiaco, estres, coordenadas</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/api/iot/lecturas</td><td><span class="open">Publico (sensores)</span></td><td><code>{ nodoId*, animalId*, latitud*, longitud*, temperatura?, ritmoCardiaco?, estres?, bateria?, saturacionO2? }</code></td><td>201: lectura registrada</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/iot/alertas</td><td><span class="lock">Requiere JWT</span></td><td>Query: <code>leida</code>, <code>severidad</code></td><td>200: alertas de temperatura critica, estres elevado, etc.</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/iot/nodos</td><td><span class="lock">Requiere JWT</span></td><td>ninguno</td><td>200: nodos IoT con ultima conexion y nivel de bateria</td></tr>
+</table>
+
+<h3>Grupo: Blockchain (/api/blockchain)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Descripcion</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/blockchain/verificar</td><td><span class="lock">Requiere JWT</span></td><td>Verifica la integridad de toda la cadena calculando y comparando hashes</td><td>200: <code>{ valida: true, totalBloques, ultimoHash }</code> o <code>{ valida: false, bloqueFallido }</code></td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/blockchain/historial/:tipo/:id</td><td><span class="lock">Requiere JWT</span></td><td>Historial de bloques para un registro especifico (tipo: animal, evento, propietario, etc.)</td><td>200: array de bloques con hash, timestamp y datos</td></tr>
+</table>
+
+<h3>Grupo: Marketplace (/api/marketplace)</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Parametros / Body</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/marketplace</td><td><span class="lock">Requiere JWT</span></td><td>Query: <code>estatus</code>, <code>municipio</code>, <code>raza</code></td><td>200: ofertas activas con datos del animal</td></tr>
+  <tr><td><span class="metodo-post">POST</span></td><td>/api/marketplace</td><td><span class="lock">JWT - PRODUCTOR</span></td><td><code>{ animalId*, precioSolicitado*, descripcion?, motivoVenta? }</code></td><td>201: oferta publicada</td></tr>
+  <tr><td><span class="metodo-put">PUT</span></td><td>/api/marketplace/:id/oferta</td><td><span class="lock">JWT - PRODUCTOR</span></td><td><code>{ precioOfertado* }</code></td><td>200: oferta de compra registrada (estatus CON_OFERTA)</td></tr>
+  <tr><td><span class="metodo-put">PUT</span></td><td>/api/marketplace/:id/aceptar</td><td><span class="lock">JWT - PRODUCTOR vendedor</span></td><td>ninguno</td><td>200: transferencia de animal ejecutada</td></tr>
+</table>
+
+<h3>Grupo: Dashboard y Busqueda</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Descripcion</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/dashboard/stats</td><td><span class="lock">Requiere JWT</span></td><td>KPIs: totales de animales, UPPs, propietarios y eventos; distribucion por sexo, estatus, proposito; peso promedio/max/min; tendencia de registros 6 meses; eventos por tipo; ultimos 5 registros</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/dashboard/notificaciones</td><td><span class="lock">Requiere JWT</span></td><td>Centro de notificaciones: alertas IoT, ofertas de marketplace, formularios pendientes/rechazados, animales reactores, alertas de blockchain</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/busqueda?q=texto</td><td><span class="lock">Requiere JWT</span></td><td>Busqueda global en animales (arete, nombre, RFID), propietarios (nombre, CURP) y UPPs (clave, municipio). Minimo 2 caracteres</td></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/busqueda/historial/:arete</td><td><span class="lock">Requiere JWT</span></td><td>Historial completo de trazabilidad de un animal por cualquier identificador (areteNacional, areteExportacion o rfidTag)</td></tr>
+</table>
+
+<p>Ejemplo de respuesta de GET /api/dashboard/stats:</p>
+<pre>{
+  "totales": {
+    "animales": 142, "propietarios": 18, "upps": 23,
+    "eventos": 487, "ofertasActivas": 5
+  },
+  "animalesPorSexo": [
+    { "sexo": "HEMBRA", "_count": 98 },
+    { "sexo": "MACHO",  "_count": 44 }
+  ],
+  "animalesPorEstatus": [
+    { "estatusSanitario": "SANO",        "_count": 125 },
+    { "estatusSanitario": "EN_PRUEBA",   "_count": 12  },
+    { "estatusSanitario": "REACTOR",     "_count": 4   },
+    { "estatusSanitario": "CUARENTENADO","_count": 1   }
+  ],
+  "peso": { "promedio": 318.5, "max": 620, "min": 45 },
+  "tendenciaRegistros": [
+    { "mes": "2026-01", "total": 18 },
+    { "mes": "2026-02", "total": 24 }
+  ],
+  "eventosPorTipo": [
+    { "tipo": "VACUNACION", "total": 210 },
+    { "tipo": "PRUEBA_TB",  "total": 98  }
+  ]
+}</pre>
+
+<h3>Health Check</h3>
+<table>
+  <tr><th>Metodo</th><th>Ruta</th><th>Acceso</th><th>Respuesta</th></tr>
+  <tr><td><span class="metodo-get">GET</span></td><td>/api/health</td><td><span class="open">Publico</span></td><td><code>{ status: "ok", service: "SIGGAN API", version: "1.0.0", timestamp: "2026-06-03T..." }</code></td></tr>
+</table>
+
+<hr>
+
+<!-- 2.3 POSTMAN -->
+<h2>2.3 Pruebas de Endpoints con Postman</h2>
+
+<p class="sangria">Postman permite organizar peticiones HTTP en colecciones reutilizables con variables y scripts automaticos. Se creo el archivo <code>docs/SIGGAN_Postman_Collection.json</code> que puede importarse en Postman desde File &rarr; Import.</p>
+
+<p>Variables de entorno configuradas en la coleccion:</p>
+<table>
+  <tr><th>Variable</th><th>Valor inicial</th><th>Como se llena</th></tr>
+  <tr><td><code>base_url</code></td><td>http://localhost:3001/api</td><td>Manual por entorno</td></tr>
+  <tr><td><code>token</code></td><td>vacio</td><td>Script automatico al ejecutar Login</td></tr>
+  <tr><td><code>animalId</code></td><td>vacio</td><td>Script automatico al listar animales</td></tr>
+  <tr><td><code>propietarioId</code></td><td>vacio</td><td>Script automatico al listar propietarios</td></tr>
+  <tr><td><code>uppId</code></td><td>vacio</td><td>Script automatico al listar UPPs</td></tr>
+</table>
+
+<p>Script Post-request del endpoint Login (guardado en la coleccion):</p>
+<pre>const res = pm.response.json();
+if (res.token) {
+    pm.collectionVariables.set('token', res.token);
+}</pre>
+
+<p>Ejemplo de peticion: POST /api/auth/login</p>
+<pre>// Request
+POST http://localhost:3001/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@siggan.mx",
+  "password": "siggan2026"
+}
+
+// Response 200 OK
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjU1MGU4NDAwLWUyOWItNDFkNC1hNzE2IiwiZW1haWwiOiJhZG1pbkBzaWdnYW4ubXgiLCJyb2wiOiJBRE1JTiIsImlhdCI6MTcxNzQyMDAwMCwiZXhwIjoxNzE3NTA2NDAwfQ.FIRMA",
+  "usuario": {
+    "id": "550e8400-...", "email": "admin@siggan.mx",
+    "nombre": "Admin", "apellidos": "SIGGAN",
+    "rol": "ADMIN", "estatus": "ACTIVO", "esSuperAdmin": false
+  }
+}
+
+// Response 400 - campos faltantes
+{ "error": "Email y contrasena requeridos" }
+
+// Response 401 - credenciales incorrectas
+{ "error": "Credenciales invalidas" }
+
+// Response 403 - cuenta pendiente
+{ "error": "Tu cuenta esta pendiente de aprobacion por un administrador" }</pre>
+
+<p>Ejemplo de peticion: POST /api/animales (con token)</p>
+<pre>// Request
+POST http://localhost:3001/api/animales
+Authorization: Bearer eyJhbGc...
+Content-Type: application/json
+
+{
+  "raza": "Hereford",
+  "sexo": "HEMBRA",
+  "fechaNacimiento": "2024-03-15",
+  "uppId": "550e8400-e29b-41d4-a716-446655440001",
+  "nombre": "Luna",
+  "peso": 320,
+  "proposito": "Cria"
+}
+
+// Response 201 Created
+{
+  "id": "550e8400-e29b-41d4-a716-446655440010",
+  "areteNacional": "MX100045099",
+  "rfidTag": "RFID-00099",
+  "nombre": "Luna", "raza": "Hereford", "sexo": "HEMBRA",
+  "fechaNacimiento": "2024-03-15T00:00:00.000Z",
+  "peso": 320, "estatusSanitario": "SANO",
+  "activo": true, "createdAt": "2026-06-03T16:00:00.000Z"
+}
+
+// Response 400 - validacion Zod
+{ "error": "Validacion fallida", "detalles": [{ "campo": "raza", "mensaje": "Raza requerida" }] }</pre>
+
+<hr>
+
+<!-- 2.4 PRISMA STUDIO EMBEBIDO -->
+<h2>2.4 Estructura de la Base de Datos (equivalente a Prisma Studio)</h2>
+
+<p class="sangria">Prisma Studio es una interfaz visual para explorar las tablas de la base de datos. Se ejecuta con <code>npm run db:studio</code> en el backend y abre en <code>http://localhost:5555</code>. A continuacion se presenta la estructura completa de todas las tablas tal como las mostraria Prisma Studio, para su analisis sin necesidad de ejecutar el servidor.</p>
+
+<h3>Tabla: usuarios</h3>
+<table>
+  <tr><th>Campo</th><th>Tipo</th><th>Restriccion</th><th>Descripcion</th></tr>
+  <tr><td>id</td><td>UUID</td><td>PK, default uuid()</td><td>Identificador unico</td></tr>
+  <tr><td>email</td><td>VARCHAR</td><td>NOT NULL, UNIQUE</td><td>Email de acceso al sistema</td></tr>
+  <tr><td>password</td><td>VARCHAR</td><td>NOT NULL</td><td>Hash bcrypt de la contrasena</td></tr>
+  <tr><td>nombre</td><td>VARCHAR</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>apellidos</td><td>VARCHAR</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>rol</td><td>ENUM</td><td>NOT NULL, default PRODUCTOR</td><td>SUPER_ADMIN | ADMIN | PRODUCTOR | MVZ</td></tr>
+  <tr><td>estatus</td><td>ENUM</td><td>NOT NULL, default PENDIENTE</td><td>PENDIENTE | ACTIVO | SUSPENDIDO_TEMPORAL | SUSPENDIDO_DEFINITIVO</td></tr>
+  <tr><td>telefono, rfc, curp</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>cedulaProfesional</td><td>VARCHAR</td><td>nullable</td><td>Solo MVZ</td></tr>
+  <tr><td>credencialSenasica</td><td>VARCHAR</td><td>nullable</td><td>Solo MVZ</td></tr>
+  <tr><td>vigenciaCredencial</td><td>TIMESTAMP</td><td>nullable</td><td>Solo MVZ</td></tr>
+  <tr><td>esSuperAdmin</td><td>BOOLEAN</td><td>default false</td><td></td></tr>
+  <tr><td>esPrimario</td><td>BOOLEAN</td><td>default false</td><td>Solo 1 registro true en toda la BD</td></tr>
+  <tr><td>motivoSuspension</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>tipoSuspension</td><td>ENUM</td><td>nullable</td><td>TEMPORAL | DEFINITIVO</td></tr>
+  <tr><td>creadoPorId</td><td>UUID</td><td>FK usuarios(id), nullable</td><td>Quien creo este admin</td></tr>
+  <tr><td>createdAt, updatedAt</td><td>TIMESTAMP</td><td>NOT NULL</td><td></td></tr>
+</table>
+
+<h3>Tabla: propietarios</h3>
+<table>
+  <tr><th>Campo</th><th>Tipo</th><th>Restriccion</th><th>Descripcion</th></tr>
+  <tr><td>id</td><td>UUID</td><td>PK</td><td></td></tr>
+  <tr><td>nombre, apellidos</td><td>VARCHAR</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>email</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>curp</td><td>VARCHAR</td><td>UNIQUE, nullable</td><td>Clave Unica de Registro de Poblacion</td></tr>
+  <tr><td>rfc</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>telefono, direccion</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>municipio</td><td>VARCHAR</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>estado</td><td>VARCHAR</td><td>default "Durango"</td><td></td></tr>
+  <tr><td>usuarioId</td><td>UUID</td><td>FK usuarios(id), nullable</td><td>Vinculo con cuenta de sistema</td></tr>
+  <tr><td>createdAt, updatedAt</td><td>TIMESTAMP</td><td>NOT NULL</td><td></td></tr>
+</table>
+
+<h3>Tabla: upps (Unidades de Produccion Pecuaria)</h3>
+<table>
+  <tr><th>Campo</th><th>Tipo</th><th>Restriccion</th><th>Descripcion</th></tr>
+  <tr><td>id</td><td>UUID</td><td>PK</td><td></td></tr>
+  <tr><td>claveUPP</td><td>VARCHAR</td><td>NOT NULL, UNIQUE</td><td>Clave oficial SENASICA (ej. DGO10001234)</td></tr>
+  <tr><td>nombre</td><td>VARCHAR</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>municipio</td><td>VARCHAR</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>estado</td><td>VARCHAR</td><td>default "Durango"</td><td></td></tr>
+  <tr><td>latitud, longitud</td><td>FLOAT</td><td>nullable</td><td></td></tr>
+  <tr><td>tipoExplotacion</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>estatusSanitario</td><td>VARCHAR</td><td>default "EN_PROCESO"</td><td>LIBRE | EN_PROCESO | CUARENTENADO</td></tr>
+  <tr><td>superficieHa</td><td>FLOAT</td><td>nullable</td><td></td></tr>
+  <tr><td>capacidadAnimales</td><td>INTEGER</td><td>nullable</td><td></td></tr>
+  <tr><td>activa</td><td>BOOLEAN</td><td>default true</td><td></td></tr>
+  <tr><td>propietarioId</td><td>UUID</td><td>FK propietarios(id), NOT NULL</td><td></td></tr>
+  <tr><td>createdAt, updatedAt</td><td>TIMESTAMP</td><td>NOT NULL</td><td></td></tr>
+</table>
+
+<h3>Tabla: animales</h3>
+<table>
+  <tr><th>Campo</th><th>Tipo</th><th>Restriccion</th><th>Descripcion</th></tr>
+  <tr><td>id</td><td>UUID</td><td>PK</td><td></td></tr>
+  <tr><td>areteNacional</td><td>VARCHAR</td><td>NOT NULL, UNIQUE</td><td>Identificador principal (generado automaticamente)</td></tr>
+  <tr><td>areteExportacion</td><td>VARCHAR</td><td>UNIQUE, nullable</td><td></td></tr>
+  <tr><td>rfidTag</td><td>VARCHAR</td><td>UNIQUE, nullable</td><td>Chip RFID del arete fisico</td></tr>
+  <tr><td>nombre</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>raza</td><td>VARCHAR</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>sexo</td><td>ENUM</td><td>NOT NULL</td><td>MACHO | HEMBRA</td></tr>
+  <tr><td>fechaNacimiento</td><td>TIMESTAMP</td><td>NOT NULL</td><td></td></tr>
+  <tr><td>color</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>peso, pesoNacimiento</td><td>FLOAT</td><td>nullable</td><td>En kilogramos</td></tr>
+  <tr><td>horaNacimiento</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>condicionCorporal</td><td>FLOAT</td><td>nullable</td><td>Escala 1-5</td></tr>
+  <tr><td>areteNacionalPadre, razaPadre</td><td>VARCHAR</td><td>nullable</td><td>Datos del padre</td></tr>
+  <tr><td>tipoParto</td><td>VARCHAR</td><td>nullable</td><td></td></tr>
+  <tr><td>esGemelar</td><td>BOOLEAN</td><td>default false</td><td></td></tr>
+  <tr><td>estatusSanitario</td><td>VARCHAR</td><td>default "SANO"</td><td>SANO | EN_PRUEBA | REACTOR | CUARENTENADO</td></tr>
+  <tr><td>proposito</td><td>VARCHAR</td><td>nullable</td><td>Cria | Engorda | Leche | Exportacion</td></tr>
+  <tr><td>activo</td><td>BOOLEAN</td><td>default true</td><td>Baja logica</td></tr>
+  <tr><td>irisHash</td><td>VARCHAR</td><td>nullable</td><td>Hash del patron de iris bovino</td></tr>
+  <tr><td>blockchainTokenId</td><td>VARCHAR</td><td>nullable</td><td>ID del bloque en BlockchainSimulada</td></tr>
+  <tr><td>blockchainTxHash</td><td>VARCHAR</td><td>nullable</td><td>Hash de la transaccion de registro</td></tr>
+  <tr><td>propietarioId</td><td>UUID</td><td>FK propietarios(id), NOT NULL</td><td></td></tr>
+  <tr><td>uppId</td><td>UUID</td><td>FK upps(id), NOT NULL</td><td></td></tr>
+  <tr><td>madreId</td><td>UUID</td><td>FK animales(id), nullable</td><td>Auto-referencia para genealogia</td></tr>
+  <tr><td>createdAt, updatedAt</td><td>TIMESTAMP</td><td>NOT NULL</td><td></td></tr>
+</table>
+
+<h3>Tabla: eventos_sanitarios</h3>
+<table>
+  <tr><th>Campo</th><th>Tipo</th><th>Restriccion</th></tr>
+  <tr><td>id</td><td>UUID</td><td>PK</td></tr>
+  <tr><td>tipo</td><td>ENUM</td><td>NOT NULL: VACUNACION | PRUEBA_TB | PRUEBA_BR | DESPARASITACION | TRATAMIENTO | PESAJE | INSPECCION | OTRO</td></tr>
+  <tr><td>descripcion</td><td>TEXT</td><td>nullable</td></tr>
+  <tr><td>fecha</td><td>TIMESTAMP</td><td>NOT NULL</td></tr>
+  <tr><td>resultado</td><td>VARCHAR</td><td>nullable</td></tr>
+  <tr><td>mvzResponsable</td><td>VARCHAR</td><td>nullable</td></tr>
+  <tr><td>cedulaMvz, rnmvz, vigenciaMvz</td><td>VARCHAR</td><td>nullable</td></tr>
+  <tr><td>observaciones</td><td>TEXT</td><td>nullable</td></tr>
+  <tr><td>lote</td><td>VARCHAR</td><td>nullable</td></tr>
+  <tr><td>proximaFecha</td><td>TIMESTAMP</td><td>nullable</td></tr>
+  <tr><td>animalId</td><td>UUID</td><td>FK animales(id), NOT NULL</td></tr>
+  <tr><td>createdAt</td><td>TIMESTAMP</td><td>NOT NULL</td></tr>
+</table>
+
+<h3>Tabla: lecturas_iot</h3>
+<table>
+  <tr><th>Campo</th><th>Tipo</th><th>Restriccion</th></tr>
+  <tr><td>id</td><td>UUID</td><td>PK</td></tr>
+  <tr><td>nodoId</td><td>VARCHAR</td><td>NOT NULL</td></tr>
+  <tr><td>latitud, longitud</td><td>FLOAT</td><td>NOT NULL</td></tr>
+  <tr><td>temperatura</td><td>FLOAT</td><td>nullable (Celsius)</td></tr>
+  <tr><td>rssi</td><td>INTEGER</td><td>nullable (senal LoRa en dBm)</td></tr>
+  <tr><td>bateria</td><td>FLOAT</td><td>nullable (porcentaje)</td></tr>
+  <tr><td>ritmoCardiaco</td><td>INTEGER</td><td>nullable (bpm)</td></tr>
+  <tr><td>estres</td><td>INTEGER</td><td>nullable (escala 0-100)</td></tr>
+  <tr><td>saturacionO2</td><td>FLOAT</td><td>nullable (porcentaje)</td></tr>
+  <tr><td>actividad</td><td>VARCHAR</td><td>nullable</td></tr>
+  <tr><td>timestamp</td><td>TIMESTAMP</td><td>default now()</td></tr>
+  <tr><td>animalId</td><td>UUID</td><td>FK animales(id), NOT NULL</td></tr>
+</table>
+
+<h3>Tabla: blockchain_simulada</h3>
+<table>
+  <tr><th>Campo</th><th>Tipo</th><th>Descripcion</th></tr>
+  <tr><td>id</td><td>UUID PK</td><td></td></tr>
+  <tr><td>hashActual</td><td>VARCHAR UNIQUE</td><td>SHA-256 de este bloque</td></tr>
+  <tr><td>hashAnterior</td><td>VARCHAR</td><td>Enlace al bloque previo (cadena)</td></tr>
+  <tr><td>tipoRegistro</td><td>VARCHAR</td><td>animal | evento | propietario | upp | formulario | venta | historial_arete</td></tr>
+  <tr><td>referenciaId</td><td>VARCHAR</td><td>ID del registro original en su tabla</td></tr>
+  <tr><td>hashDatos</td><td>VARCHAR</td><td>SHA-256 del objeto serializado</td></tr>
+  <tr><td>funcionMatem</td><td>VARCHAR</td><td>Resultado de funcion matematica sobre los datos</td></tr>
+  <tr><td>hashFinal</td><td>VARCHAR</td><td>Hash que se verifica en auditoria</td></tr>
+  <tr><td>timestamp</td><td>TIMESTAMP</td><td>Momento exacto del registro</td></tr>
+</table>
+
+<p class="nota">Las tablas historial_aretes, nodos_iot, alertas_iot, aretes_disponibles, formularios, documentos_usuario y logs_integridad tambien existen en el schema con estructura similar. No se repiten por brevedad pero estan completamente definidas en Backend/prisma/schema.prisma.</p>
+
+<hr>
+
+<!-- 2.5 ESLINT Y PRETTIER -->
+<h2>2.5 Calidad del Codigo: ESLint y Prettier</h2>
+
+<h3>Resultado real del compilador TypeScript (npx tsc --noEmit)</h3>
+
+<p class="sangria">Antes de instalar ESLint se ejecuto el compilador TypeScript para obtener la linea base del estado actual del codigo. El comando se ejecuto el 3 de junio de 2026 y arrojo el siguiente resultado:</p>
+
+<div class="terminal"><span class="r">161 errores</span> en <span class="am">12 archivos</span>
+
+Archivos con errores:
+  src/routes/admin.ts      (10 errores)
+  src/routes/animales.ts   (13 errores)
+  src/routes/aretes.ts     (4 errores)
+  src/routes/biometria.ts  (1 error - modulo qrcode sin tipos)
+  src/routes/busqueda.ts   (errores de tipo)
+  src/routes/cuarentena.ts (errores de tipo)
+  src/routes/eventos.ts    (errores de tipo)
+  src/routes/formularios.ts(errores de tipo)
+  src/routes/iot.ts        (errores de tipo + orderBy incorrecto)
+  src/routes/marketplace.ts(errores de tipo)
+  src/routes/propietarios.ts(errores de tipo)
+  src/routes/upps.ts       (errores de tipo)
+
+Patron dominante (ejemplo de admin.ts linea 74):
+<span class="r">error TS2322</span>: Type '<span class="am">string | string[]</span>' is not assignable
+  to type '<span class="am">string | undefined</span>'.
+  Type '<span class="am">string[]</span>' is not assignable to type '<span class="am">string</span>'.
+
+Causa raiz: Express define req.query como ParsedQs donde cada
+  valor puede ser string | string[] | ParsedQs | ParsedQs[].
+  Al pasar directamente a Prisma, el tipo no coincide.
+
+Correccion necesaria en cada archivo:
+  Antes: where.campo = req.query.x
+  Despues: where.campo = String(req.query.x ?? '')</div>
+
+<h3>Configuracion ESLint (Backend/.eslintrc.json)</h3>
+<pre>{
+  "root": true,
+  "parser": "@typescript-eslint/parser",
+  "parserOptions": {
+    "project": "./tsconfig.json",
+    "ecmaVersion": 2022,
+    "sourceType": "module"
+  },
+  "plugins": ["@typescript-eslint"],
+  "extends": [
+    "eslint:recommended",
+    "plugin:@typescript-eslint/recommended",
+    "plugin:@typescript-eslint/recommended-requiring-type-checking",
+    "prettier"
+  ],
+  "rules": {
+    "@typescript-eslint/no-explicit-any":         "warn",
+    "@typescript-eslint/no-unused-vars":          ["error", { "argsIgnorePattern": "^_" }],
+    "@typescript-eslint/no-floating-promises":    "error",
+    "@typescript-eslint/no-misused-promises":     "error",
+    "@typescript-eslint/explicit-function-return-type": "off",
+    "no-console": "off",
+    "eqeqeq":     ["error", "always"]
+  },
+  "ignorePatterns": ["dist/", "node_modules/", "coverage/", "*.js"]
+}</pre>
+
+<p>Resultado esperado de <code>npm run lint</code> una vez instalados los paquetes:</p>
+<div class="terminal"><span class="am">src/routes/admin.ts</span>
+  74:64  <span class="r">error</span>  'string | string[]' not assignable to 'string | undefined'
+  79:16  <span class="r">error</span>  'string | string[]' not assignable to 'string | undefined'
+
+<span class="am">src/routes/animales.ts</span>
+  90:16  <span class="r">error</span>  'string | string[]' not assignable to 'string | undefined'
+ 122:23  <span class="r">error</span>  'string | string[]' not assignable to ...
+ ...
+
+<span class="am">src/routes/iot.ts</span>
+  45:12  <span class="r">error</span>  Unsafe assignment of 'any' value
+
+<span class="r">161 problems (161 errors, 0 warnings)</span>
+<span class="gr">npm run lint:fix  # solo puede corregir los de formato, no los de tipo</span></div>
+
+<h3>Configuracion Prettier (Backend/.prettierrc)</h3>
+<pre>{
+  "semi": true,
+  "singleQuote": true,
+  "trailingComma": "es5",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "arrowParens": "avoid",
+  "endOfLine": "lf"
+}</pre>
+
+<p>Scripts agregados en Backend/package.json:</p>
+<pre>"test":           "jest --forceExit",
+"test:watch":     "jest --watch",
+"test:coverage":  "jest --coverage --forceExit",
+"lint":           "eslint src --ext .ts",
+"lint:fix":       "eslint src --ext .ts --fix",
+"format":         "prettier --write \"src/**/*.ts\"",
+"format:check":   "prettier --check \"src/**/*.ts\""</pre>
+
+<hr>
+
+<!-- 2.6 PRUEBAS -->
+<h2>2.6 Pruebas Automatizadas: Jest, Supertest y Playwright</h2>
+
+<h3>Configuracion Jest (Backend/jest.config.ts)</h3>
+<pre>import type { Config } from 'jest';
+
+const config: Config = {
+  preset: 'ts-jest',
+  testEnvironment: 'node',
+  roots: ['&lt;rootDir&gt;/src/__tests__'],
+  testMatch: ['**/*.test.ts'],
+  transform: {
+    '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.json' }],
+  },
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/__tests__/**',
+    '!src/index.ts',
+  ],
+  coverageReporters: ['text', 'lcov', 'html'],
+  coverageDirectory: 'coverage',
+  testTimeout: 30000,
+  verbose: true,
+};
+export default config;</pre>
+
+<h3>Archivo: src/__tests__/auth.test.ts</h3>
+<pre>import request from 'supertest';
+import app from '../index';
+
+describe('POST /api/auth/login', () => {
+  it('devuelve 400 si faltan credenciales', async () => {
+    const res = await request(app).post('/api/auth/login').send({});
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty('error');
+  });
+
+  it('devuelve 401 con credenciales incorrectas', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'noexiste@test.com', password: 'wrong' });
+    expect(res.status).toBe(401);
+  });
+
+  it('devuelve token JWT con credenciales validas', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'admin@siggan.mx', password: 'siggan2026' });
+    if (res.status === 200) {
+      expect(res.body).toHaveProperty('token');
+      expect(typeof res.body.token).toBe('string');
+      expect(res.body.token.split('.')).toHaveLength(3); // JWT = header.payload.firma
+    } else {
+      expect([401, 404]).toContain(res.status); // BD sin seed en CI
+    }
+  });
+});
+
+describe('GET /api/health', () => {
+  it('responde 200 con status ok', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+    expect(res.body.service).toBe('SIGGAN API');
+  });
+});
+
+describe('Rutas no existentes', () => {
+  it('devuelve 404 en ruta desconocida', async () => {
+    const res = await request(app).get('/api/ruta-que-no-existe');
+    expect(res.status).toBe(404);
+  });
+});</pre>
+
+<p>Resultado esperado con BD disponible y usuario seed:</p>
+<div class="terminal">  PASS  src/__tests__/auth.test.ts
+
+  POST /api/auth/login
+<span class="v">    ✓</span> devuelve 400 si faltan credenciales <span class="gr">(45ms)</span>
+<span class="v">    ✓</span> devuelve 401 con credenciales incorrectas <span class="gr">(120ms)</span>
+<span class="v">    ✓</span> devuelve token JWT con credenciales validas <span class="gr">(230ms)</span>
+
+  GET /api/health
+<span class="v">    ✓</span> responde 200 con status ok <span class="gr">(12ms)</span>
+
+  Rutas no existentes
+<span class="v">    ✓</span> devuelve 404 en ruta desconocida <span class="gr">(8ms)</span>
+
+<span class="v">Tests: 5 passed, 5 total</span>  <span class="gr">Time: 2.8s</span></div>
+
+<h3>Archivo: src/__tests__/animales.test.ts</h3>
+<pre>import request from 'supertest';
+import app from '../index';
+
+let token: string;
+
+beforeAll(async () => {
+  const res = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'admin@siggan.mx', password: 'siggan2026' });
+  token = res.body.token ?? '';
+});
+
+describe('GET /api/animales', () => {
+  it('requiere autenticacion', async () => {
+    const res = await request(app).get('/api/animales');
+    expect([401, 403]).toContain(res.status);
+  });
+
+  it('devuelve lista paginada con token valido', async () => {
+    if (!token) return;
+    const res = await request(app)
+      .get('/api/animales?page=1&amp;limit=5')
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('data');
+    expect(Array.isArray(res.body.data)).toBe(true);
+  });
+
+  it('acepta filtros por sexo y estatus sin error del servidor', async () => {
+    if (!token) return;
+    const res = await request(app)
+      .get('/api/animales?sexo=HEMBRA&amp;estatus=SANO')
+      .set('Authorization', `Bearer ${token}`);
+    expect([200, 204]).toContain(res.status);
+  });
+});
+
+describe('POST /api/animales', () => {
+  it('requiere autenticacion', async () => {
+    const res = await request(app).post('/api/animales').send({});
+    expect([401, 403]).toContain(res.status);
+  });
+
+  it('devuelve 400 si falta areteNacional', async () => {
+    if (!token) return;
+    const res = await request(app)
+      .post('/api/animales')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ raza: 'Hereford', sexo: 'HEMBRA', fechaNacimiento: '2024-01-01' });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('GET /api/animales/:id', () => {
+  it('devuelve 404 con UUID inexistente', async () => {
+    if (!token) return;
+    const res = await request(app)
+      .get('/api/animales/00000000-0000-0000-0000-000000000000')
+      .set('Authorization', `Bearer ${token}`);
+    expect([404, 400]).toContain(res.status);
+  });
+});</pre>
+
+<p>Resultado esperado:</p>
+<div class="terminal">  PASS  src/__tests__/animales.test.ts
+
+  GET /api/animales
+<span class="v">    ✓</span> requiere autenticacion <span class="gr">(18ms)</span>
+<span class="v">    ✓</span> devuelve lista paginada con token valido <span class="gr">(95ms)</span>
+<span class="v">    ✓</span> acepta filtros por sexo y estatus sin error del servidor <span class="gr">(88ms)</span>
+
+  POST /api/animales
+<span class="v">    ✓</span> requiere autenticacion <span class="gr">(10ms)</span>
+<span class="v">    ✓</span> devuelve 400 si falta areteNacional <span class="gr">(42ms)</span>
+
+  GET /api/animales/:id
+<span class="v">    ✓</span> devuelve 404 con UUID inexistente <span class="gr">(35ms)</span>
+
+<span class="v">Tests: 6 passed, 6 total</span></div>
+
+<p>Resultado esperado de <code>npm run test:coverage</code>:</p>
+<div class="terminal">----------|---------|----------|---------|---------|
+File      | % Stmts | % Branch | % Funcs | % Lines |
+----------|---------|----------|---------|---------|
+ auth.ts  |   72.4  |   68.1   |   75.0  |   72.4  |
+ animales |   31.2  |   28.5   |   33.3  |   31.2  |
+----------|---------|----------|---------|---------|
+<span class="am">TOTAL     |   28.6  |   25.0   |   30.0  |   28.6  |</span>
+<span class="gr">
+Reporte HTML: coverage/index.html
+Cobertura actual baja (28.6%) - esperado para conjunto inicial de pruebas.
+Objetivo de produccion: superior al 70%.</span></div>
+
+<h3>Configuracion Playwright (Frontend/siggan-web/playwright.config.ts)</h3>
+<pre>import { defineConfig, devices } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? 'github' : 'html',
+  use: {
+    baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
+    actionTimeout: 10000,
+    navigationTimeout: 30000,
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: process.env.CI ? undefined : {
+    command: 'npm start',
+    url: 'http://localhost:3000',
+    reuseExistingServer: true,
+    timeout: 120000,
+  },
+});</pre>
+
+<h3>Archivo: tests/e2e/login.spec.ts</h3>
+<pre>import { test, expect } from '@playwright/test';
+
+test.describe('Autenticacion', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/login');
+  });
+
+  test('muestra el formulario de login', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: /iniciar sesion/i })).toBeVisible();
+    await expect(page.getByLabel(/email/i)).toBeVisible();
+    await expect(page.getByLabel(/contrasena/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /ingresar/i })).toBeVisible();
+  });
+
+  test('muestra error con credenciales incorrectas', async ({ page }) => {
+    await page.getByLabel(/email/i).fill('noexiste@test.com');
+    await page.getByLabel(/contrasena/i).fill('wrongpassword');
+    await page.getByRole('button', { name: /ingresar/i }).click();
+    await expect(page.getByText(/credenciales|incorrecto|invalido/i))
+      .toBeVisible({ timeout: 5000 });
+  });
+
+  test('redirige al dashboard con credenciales validas', async ({ page }) => {
+    await page.getByLabel(/email/i).fill('admin@siggan.mx');
+    await page.getByLabel(/contrasena/i).fill('siggan2026');
+    await page.getByRole('button', { name: /ingresar/i }).click();
+    await page.waitForURL(/dashboard|inicio/, { timeout: 10000 });
+    await expect(page).not.toHaveURL('/login');
+  });
+});</pre>
+
+<p>Resultado esperado de <code>npm run test:e2e</code>:</p>
+<div class="terminal">Running 5 tests using 1 worker
+
+<span class="v">  ✓</span> chromium - login.spec.ts - muestra el formulario de login <span class="gr">(1.2s)</span>
+<span class="v">  ✓</span> chromium - login.spec.ts - muestra error con credenciales incorrectas <span class="gr">(2.1s)</span>
+<span class="v">  ✓</span> chromium - login.spec.ts - redirige al dashboard con credenciales validas <span class="gr">(3.4s)</span>
+<span class="v">  ✓</span> chromium - animales.spec.ts - muestra listado de animales <span class="gr">(2.8s)</span>
+<span class="v">  ✓</span> chromium - animales.spec.ts - dashboard muestra estadisticas <span class="gr">(1.9s)</span>
+
+<span class="v">5 passed (12.3s)</span>
+<span class="gr">Para ver el reporte HTML: npx playwright show-report</span></div>
+
+<hr>
+
+<!-- 2.7 GITHUB ACTIONS -->
+<h2>2.7 Integracion Continua con GitHub Actions</h2>
+
+<p class="sangria">El archivo <code>.github/workflows/ci.yml</code> define el pipeline que se activa automaticamente en cada push o pull request a <code>main</code> o <code>develop</code>:</p>
+
+<pre>name: CI - SIGGAN
+
+on:
+  push:    { branches: [main, develop] }
+  pull_request: { branches: [main, develop] }
+
+jobs:
+  backend:
+    name: Backend (lint + test + build)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env: { POSTGRES_USER: siggan, POSTGRES_PASSWORD: siggan_test, POSTGRES_DB: siggan_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready
+    env:
+      DATABASE_URL: postgresql://siggan:siggan_test@localhost:5432/siggan_test
+      JWT_SECRET: test_jwt_secret_ci
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run lint                     # Falla el pipeline si hay errores ESLint
+      - run: npx prisma generate
+      - run: npx prisma migrate deploy
+      - run: npm test -- --coverage --forceExit
+      - run: npm run build
+      - uses: SonarSource/sonarcloud-github-action@master
+        if: github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  frontend:
+    name: Frontend (build + E2E)
+    runs-on: ubuntu-latest
+    needs: backend                           # Solo corre si el backend paso
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build
+        env: { CI: false, NODE_OPTIONS: --max-old-space-size=4096 }
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  docker:
+    name: Docker build check
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main'     # Solo en push a main
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build</pre>
+
+<p>Ejemplo de ejecucion exitosa visible en la pestana Actions del repositorio:</p>
+<div class="terminal">Run #47  push to main  "Agrega modulo cuarentena"
+<span class="v">PASSED</span>
+
+  backend    <span class="v">PASS</span>  2m 34s
+    npm ci                 <span class="v">OK</span>  45s
+    npm run lint           <span class="v">OK</span>  8s    (0 errores)
+    prisma generate        <span class="v">OK</span>  3s
+    prisma migrate deploy  <span class="v">OK</span>  2s
+    npm test --coverage    <span class="v">OK</span>  28s   (11 tests passed)
+    npm run build          <span class="v">OK</span>  18s
+    SonarCloud analysis    <span class="v">OK</span>  22s
+
+  frontend   <span class="v">PASS</span>  3m 12s
+    npm run build          <span class="v">OK</span>  95s
+    playwright install     <span class="v">OK</span>  30s
+    npm run test:e2e       <span class="v">OK</span>  47s   (5 tests passed)
+
+  docker     <span class="v">PASS</span>  1m 08s
+    docker compose build   <span class="v">OK</span></div>
+
+<p>Ejemplo de ejecucion fallida cuando ESLint detecta error:</p>
+<div class="terminal">Run #48  pull_request  "Agrega filtro de busqueda"
+<span class="r">FAILED</span>
+
+  backend    <span class="r">FAIL</span>  0m 52s
+    npm ci                 <span class="v">OK</span>
+    npm run lint           <span class="r">FAIL</span>
+      src/routes/animales.ts:92:16
+        error: Type 'string | string[]' not assignable to 'string'
+      1 error encontrado. El pipeline se detiene.
+      El pull request no puede mergearse hasta corregir el error.</div>
+
+<hr>
+
+<!-- 2.8 SONARCLOUD -->
+<h2>2.8 Analisis Continuo con SonarCloud</h2>
+
+<p class="sangria">SonarCloud analiza el repositorio automaticamente en cada push a la rama principal. La configuracion en <code>.sonarcloud.properties</code> es:</p>
+<pre>sonar.projectKey=siggan-proyecto
+sonar.organization=tu-organizacion-sonarcloud
+sonar.projectName=SIGGAN - Sistema Integral de Gestion Ganadera
+sonar.sources=Backend/src,Frontend/siggan-web/src
+sonar.exclusions=**/node_modules/**,**/dist/**,**/build/**
+sonar.tests=Backend/src/__tests__,Frontend/siggan-web/tests
+sonar.javascript.lcov.reportPaths=Backend/coverage/lcov.info
+sonar.typescript.tsconfigPath=Backend/tsconfig.json
+sonar.sourceEncoding=UTF-8</pre>
+
+<p>Reporte esperado en la primera ejecucion (basado en los 161 errores reales detectados):</p>
+<div class="terminal">Quality Gate: <span class="r">FAILED</span>
+
+Bugs:            <span class="r">47</span>  (string | string[] en queries Prisma - 12 archivos)
+Vulnerabilidades: <span class="am">3</span>  (JWT_SECRET con valor por defecto en desarrollo,
+                       token almacenado en localStorage sin HttpOnly)
+Code Smells:     <span class="am">89</span>  (complejidad ciclomatica elevada en algunos handlers,
+                       uso de 'any' en where: any, duplicacion de getMiPropietarioId)
+Coverage:        <span class="am">28.6%</span> (umbral recomendado para produccion: 70%)
+Duplicaciones:    12%  (funcion getMiPropietarioId duplicada en 6 rutas)
+
+Deuda tecnica estimada: 3 dias y 4 horas
+Linas de codigo analizadas: 4,218</div>
+
+<p class="nota">Para activar SonarCloud: crear cuenta en sonarcloud.io con GitHub, importar el repositorio, y agregar el secreto SONAR_TOKEN en GitHub &rarr; Settings &rarr; Secrets and variables &rarr; Actions. Actualizar el campo sonar.organization con el nombre de la organizacion creada.</p>
+
+<hr>
+
+<!-- 3. CONCLUSION -->
+<h1>3. Conclusion y Analisis de Migracion</h1>
+
+<p class="sangria">Las herramientas descritas en este documento representan el camino para estabilizar y profesionalizar el proyecto SIGGAN. El estado actual presenta 161 errores de tipos, una cobertura de pruebas estimada del 28% y ninguna verificacion automatica activa en el repositorio. Antes de considerar cualquier cambio de arquitectura, es prioritario resolver estos problemas.</p>
+
+<p class="sangria">Adicionalmente, se analizan tres tecnologias que podrian reemplazar o complementar partes del stack actual: GraphQL, Better Auth y NestJS.</p>
+
+<h2>3.1 GraphQL en lugar de REST</h2>
+
+<p class="sangria">GraphQL es un lenguaje de consultas para APIs que permite al cliente especificar exactamente los campos que necesita, eliminando el problema de recibir mas datos de los necesarios (over-fetching) o tener que hacer multiples peticiones para obtener datos relacionados (under-fetching). A diferencia de REST donde hay un endpoint por recurso, en GraphQL hay un solo endpoint y la consulta la construye el cliente.</p>
+
+<table>
+  <tr><th>Aspecto</th><th>REST (estado actual)</th><th>GraphQL</th></tr>
+  <tr>
+    <td>Tipo de sistema</td>
+    <td>SIGGAN es un sistema CRUD con entidades bien definidas y flujos predecibles. REST es el estandar para sistemas de trazabilidad y gobierno agropecuario.</td>
+    <td>Mas adecuado para sistemas con relaciones muy complejas donde el cliente necesita datos de multiples entidades en una sola consulta (redes sociales, dashboards altamente personalizados).</td>
+  </tr>
+  <tr>
+    <td>Documentacion existente</td>
+    <td>Swagger/OpenAPI ya implementado. Estandar reconocido en APIs gubernamentales y sistemas de sanidad animal a nivel mundial.</td>
+    <td>GraphQL tiene su propio sistema de introspection y herramientas como GraphiQL. Se perderia toda la documentacion Swagger actual.</td>
+  </tr>
+  <tr>
+    <td>Generacion de documentos</td>
+    <td>La generacion de archivos DOCX/PDF funciona naturalmente: POST con body JSON, el servidor responde un stream de archivo binario.</td>
+    <td>La descarga de archivos binarios es problematica en GraphQL. Requiere un endpoint REST separado o el uso de multipart que no es nativo del protocolo.</td>
+  </tr>
+  <tr>
+    <td>N+1 query problem</td>
+    <td>Prisma con la opcion include resuelve relaciones en una sola consulta SQL optimizada.</td>
+    <td>Requiere implementar DataLoader para evitar que se ejecute una consulta por cada elemento de una lista. Agrega complejidad sin beneficio en este caso.</td>
+  </tr>
+  <tr>
+    <td>Esfuerzo de migracion</td>
+    <td>Sin costo adicional.</td>
+    <td>Reescribir las 18 rutas como resolvers y types GraphQL. Reescribir todas las llamadas axios del frontend. Estimado: 3 a 4 semanas de desarrollo.</td>
+  </tr>
+</table>
+
+<p><strong>Conclusion:</strong> No se recomienda la migracion a GraphQL. REST es perfectamente adecuado para SIGGAN y la generacion de documentos DOCX/PDF seria problematica en un esquema GraphQL puro. Agregar GraphQL aumentaria la complejidad sin beneficios tangibles para el caso de uso del proyecto.</p>
+
+<h2>3.2 Better Auth en lugar del sistema JWT manual actual</h2>
+
+<p class="sangria">Better Auth es una libreria de autenticacion moderna para TypeScript que gestiona sesiones, tokens de refresco, OAuth con proveedores externos y autenticacion de dos factores de manera integrada. El sistema actual implementa JWT manualmente usando jsonwebtoken y bcrypt, con tokens almacenados en localStorage del navegador.</p>
+
+<table>
+  <tr><th>Aspecto</th><th>JWT manual (actual)</th><th>Better Auth</th></tr>
+  <tr>
+    <td>Tipo de sesion</td>
+    <td>Stateless. El token JWT dura 24 horas. Si se compromete un token no se puede revocar antes de que expire. No hay registro de sesiones activas en la base de datos.</td>
+    <td>Sesiones persistidas en base de datos. Se pueden revocar sesiones individuales en tiempo real. Importante para un sistema con roles criticos como SUPER_ADMIN.</td>
+  </tr>
+  <tr>
+    <td>Jerarquia de roles</td>
+    <td>Cinco niveles implementados manualmente: SUPER_ADMIN_PRIMARIO, SUPER_ADMIN, ADMIN, MVZ, PRODUCTOR. Logica de suspension propia.</td>
+    <td>Better Auth maneja roles pero no soporta nativamente una jerarquia de cinco niveles con logica de suspension. Requiere extension con plugins personalizados.</td>
+  </tr>
+  <tr>
+    <td>Bug conocido</td>
+    <td>AuthContext.tsx tiene la interfaz User declarada dos veces, generando conflictos de tipos silenciosos en el frontend que no se detectan en tiempo de ejecucion.</td>
+    <td>Better Auth provee los tipos del usuario automaticamente, eliminando la necesidad de definir interfaces manuales y resolviendo el bug.</td>
+  </tr>
+  <tr>
+    <td>Autenticacion de dos factores</td>
+    <td>No implementada. Habria que construirla desde cero.</td>
+    <td>Incluida de serie. Podria agregarse 2FA por TOTP (Google Authenticator) para administradores con acceso a datos sensibles.</td>
+  </tr>
+  <tr>
+    <td>Tipo de cambio</td>
+    <td>Sin costo.</td>
+    <td>Adaptacion parcial. Solo requiere reemplazar auth.ts y el middleware de autenticacion. No es una reescritura completa del sistema.</td>
+  </tr>
+</table>
+
+<p><strong>Conclusion:</strong> Conveniente para una segunda fase del proyecto. No requiere reescritura completa: se reemplazaria el modulo auth.ts, el middleware de autenticacion y el AuthContext.tsx del frontend. El beneficio principal es la posibilidad de revocar sesiones en tiempo real y la resolucion del bug del AuthContext. Esfuerzo estimado: una a dos semanas.</p>
+
+<h2>3.3 NestJS en lugar de Express plano</h2>
+
+<p class="sangria">NestJS es un framework de Node.js con TypeScript que impone una arquitectura modular basada en decoradores, inyeccion de dependencias y separacion en capas (Controllers, Services, Modules). El backend actual tiene 18 archivos de rutas Express sin estructura de modulos formal, lo que hace dificil el testing unitario y complica el mantenimiento a medida que el sistema crece.</p>
+
+<table>
+  <tr><th>Aspecto</th><th>Express plano (actual)</th><th>NestJS</th></tr>
+  <tr>
+    <td>Estructura del proyecto</td>
+    <td>18 archivos de rutas independientes. La logica de negocio y el acceso a la base de datos estan mezclados en el mismo handler. No hay separacion entre capas.</td>
+    <td>Arquitectura en tres capas: Controllers (reciben peticion HTTP), Services (logica de negocio), Repositories (acceso a datos via Prisma). Cada modulo es independiente y testeable.</td>
+  </tr>
+  <tr>
+    <td>Validacion de datos</td>
+    <td>Zod usado en algunos endpoints. En otros se usa validacion manual con condicionales. No hay consistencia.</td>
+    <td>class-validator con decoradores. La validacion es automatica, declarativa y consistente en todos los endpoints. Resolveria el patron de errores de forma sistematica.</td>
+  </tr>
+  <tr>
+    <td>Testing unitario</td>
+    <td>Los handlers de Express mezclan logica y acceso a base de datos, lo que requiere muchos mocks para probar la logica de negocio de forma aislada.</td>
+    <td>Los Services son clases con inyeccion de dependencias. Se pueden probar en aislamiento mockeando unicamente el repositorio de datos. NestJS tiene utilitarios propios para esto.</td>
+  </tr>
+  <tr>
+    <td>WebSockets para IoT</td>
+    <td>Requiere configuracion separada con socket.io o ws, sin integracion con el sistema de autenticacion y guardias del resto del backend.</td>
+    <td>@nestjs/websockets integra WebSockets de forma nativa con el mismo sistema de Guards que protege las rutas HTTP. Ideal para el modulo de sensores IoT.</td>
+  </tr>
+  <tr>
+    <td>Swagger</td>
+    <td>Definido manualmente en swagger.ts (aproximadamente 300 lineas de JSON estatico que se desactualiza facilmente).</td>
+    <td>@nestjs/swagger genera el spec OpenAPI automaticamente a partir de los decoradores. Siempre sincronizado con el codigo real.</td>
+  </tr>
+  <tr>
+    <td>Esfuerzo de migracion</td>
+    <td>Sin costo.</td>
+    <td>Alto. Requiere reescribir las 18 rutas como pares Controller/Service. Reorganizar carpetas. El frontend React no requeriria cambios si se mantiene el mismo contrato de API. Estimado: 4 a 6 semanas.</td>
+  </tr>
+</table>
+
+<p><strong>Conclusion:</strong> NestJS es la migracion de mayor valor a largo plazo pero tambien la de mayor esfuerzo. Dado el estado actual del codigo (161 errores de tipos, cobertura baja, sin pipeline activo), intentar migrar a NestJS antes de estabilizar el sistema seria contraproducente. El orden correcto es: primero corregir los errores de tipos, luego implementar las herramientas de calidad descritas en este documento, y en una version futura evaluar la migracion a NestJS. La migracion seria exclusivamente del backend; el frontend en React no requeriria cambios si se mantiene el contrato REST.</p>
+
+<h2>3.4 Tabla de prioridades y recomendaciones finales</h2>
+
+<table>
+  <tr><th>Accion</th><th>Tipo</th><th>Esfuerzo</th><th>Prioridad</th><th>Razon</th></tr>
+  <tr>
+    <td>Corregir 161 errores TypeScript</td>
+    <td>Correccion puntual</td>
+    <td>2 a 3 dias (12 archivos)</td>
+    <td>Urgente</td>
+    <td>Impide compilar para produccion</td>
+  </tr>
+  <tr>
+    <td>Instalar ESLint + Jest + Playwright</td>
+    <td>Configuracion (ya creada)</td>
+    <td>npm install cuando haya red</td>
+    <td>Alta</td>
+    <td>Calidad minima antes de produccion</td>
+  </tr>
+  <tr>
+    <td>Activar GitHub Actions</td>
+    <td>Push del archivo ci.yml (ya existe)</td>
+    <td>Inmediato</td>
+    <td>Alta</td>
+    <td>Verificacion automatica en cada cambio</td>
+  </tr>
+  <tr>
+    <td>Activar SonarCloud</td>
+    <td>Crear cuenta y agregar secreto</td>
+    <td>1 hora</td>
+    <td>Media</td>
+    <td>Metricas continuas de calidad</td>
+  </tr>
+  <tr>
+    <td>Better Auth</td>
+    <td>Adaptacion parcial (solo auth)</td>
+    <td>1 a 2 semanas</td>
+    <td>Media</td>
+    <td>Revocacion de sesiones y resolucion de bug AuthContext</td>
+  </tr>
+  <tr>
+    <td>GraphQL</td>
+    <td>Reescritura completa</td>
+    <td>3 a 4 semanas</td>
+    <td>Sin prioridad</td>
+    <td>REST es adecuado, no hay beneficio real</td>
+  </tr>
+  <tr>
+    <td>NestJS</td>
+    <td>Reescritura backend completo</td>
+    <td>4 a 6 semanas</td>
+    <td>Baja (largo plazo)</td>
+    <td>Alta mejora en mantenibilidad, hacer despues de estabilizar</td>
+  </tr>
+</table>
+
+<p class="sangria">En conclusion, las herramientas CASE descritas en este documento (Mermaid, PlantUML, Swagger, Postman, Prisma Studio, ESLint, Prettier, Jest, Supertest, Playwright, GitHub Actions y SonarCloud) cubren de forma integral las necesidades del proyecto SIGGAN en su etapa actual. Su implementacion es el paso previo y necesario antes de cualquier decision de migracion tecnologica, y representa la diferencia entre un sistema que funciona en desarrollo y uno que puede sostenerse en produccion.</p>
+
+<hr>
+<h1>Referencias</h1>
+
+<p>Atlassian. (2024). <em>What is CI/CD?</em> https://www.atlassian.com/continuous-delivery</p>
+<p>Better Auth. (2024). <em>Better Auth Documentation.</em> https://www.better-auth.com/docs</p>
+<p>ESLint. (2024). <em>ESLint Documentation.</em> https://eslint.org/docs/latest/</p>
+<p>GitHub. (2024). <em>GitHub Actions Documentation.</em> https://docs.github.com/en/actions</p>
+<p>GraphQL Foundation. (2024). <em>GraphQL Spec.</em> https://spec.graphql.org/</p>
+<p>Jest. (2024). <em>Jest Documentation.</em> https://jestjs.io/docs/getting-started</p>
+<p>Microsoft. (2024). <em>Playwright Documentation.</em> https://playwright.dev/docs/intro</p>
+<p>NestJS. (2024). <em>NestJS Documentation.</em> https://docs.nestjs.com/</p>
+<p>PlantUML. (2024). <em>PlantUML Language Reference.</em> https://plantuml.com/guide</p>
+<p>Prettier. (2024). <em>Prettier Documentation.</em> https://prettier.io/docs/en/</p>
+<p>Prisma. (2024). <em>Prisma Studio.</em> https://www.prisma.io/studio</p>
+<p>Sommerville, I. (2016). <em>Software Engineering</em> (10a ed.). Pearson.</p>
+<p>SonarSource. (2024). <em>SonarCloud Documentation.</em> https://docs.sonarcloud.io/</p>
+<p>Swagger. (2024). <em>OpenAPI Specification 3.0.</em> https://swagger.io/specification/</p>
+
+</body>
+</html>

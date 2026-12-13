@@ -1,0 +1,509 @@
+{
+  "info": {
+    "_postman_id": "siggan-api-collection-v1",
+    "name": "SIGGAN API",
+    "description": "Colección completa de endpoints del Sistema Integral de Gestión Ganadera.\n\nPre-requisito: ejecutar 'Login' primero para obtener el token JWT, que se guarda automáticamente en la variable {{token}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3001/api", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "animalId", "value": "", "type": "string" },
+    { "key": "propietarioId", "value": "", "type": "string" },
+    { "key": "uppId", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "🔐 Autenticación",
+      "item": [
+        {
+          "name": "Login",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const res = pm.response.json();",
+                "if (res.token) {",
+                "  pm.collectionVariables.set('token', res.token);",
+                "  console.log('Token guardado:', res.token.slice(0,30) + '...');",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@siggan.mx\",\n  \"password\": \"siggan2026\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Registro de usuario",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"productor@siggan.mx\",\n  \"password\": \"pass1234\",\n  \"nombre\": \"Juan\",\n  \"apellidos\": \"García López\",\n  \"rol\": \"PRODUCTOR\",\n  \"municipio\": \"Durango\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Perfil actual (me)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🐄 Animales",
+      "item": [
+        {
+          "name": "Listar animales",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const res = pm.response.json();",
+                "if (res.data && res.data.length > 0) {",
+                "  pm.collectionVariables.set('animalId', res.data[0].id);",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/animales?page=1&limit=10",
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "buscar", "value": "", "disabled": true },
+                { "key": "raza", "value": "", "disabled": true },
+                { "key": "sexo", "value": "HEMBRA", "disabled": true },
+                { "key": "estatus", "value": "SANO", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalle de animal",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/animales/{{animalId}}"
+          }
+        },
+        {
+          "name": "Buscar por arete",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/animales/arete/MX100045001"
+          }
+        },
+        {
+          "name": "Registrar animal",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const res = pm.response.json();",
+                "if (res.id) pm.collectionVariables.set('animalId', res.id);"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/animales",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"areteNacional\": \"MX100099001\",\n  \"raza\": \"Hereford\",\n  \"sexo\": \"HEMBRA\",\n  \"fechaNacimiento\": \"2024-03-15\",\n  \"color\": \"Café rojizo\",\n  \"peso\": 320,\n  \"proposito\": \"Cría\",\n  \"propietarioId\": \"{{propietarioId}}\",\n  \"uppId\": \"{{uppId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar animal",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/animales/{{animalId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso\": 350,\n  \"proposito\": \"Exportación\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Dar de baja animal",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/animales/{{animalId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Propietarios",
+      "item": [
+        {
+          "name": "Listar propietarios",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const res = pm.response.json();",
+                "if (res.data && res.data.length > 0) {",
+                "  pm.collectionVariables.set('propietarioId', res.data[0].id);",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/propietarios?buscar=&municipio=",
+              "query": [
+                { "key": "buscar", "value": "" },
+                { "key": "municipio", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear propietario",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/propietarios",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Carlos\",\n  \"apellidos\": \"Ramírez Hdez\",\n  \"curp\": \"RAHC800515HDGRMR01\",\n  \"municipio\": \"Durango\",\n  \"telefono\": \"6181234567\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Detalle propietario",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/propietarios/{{propietarioId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏡 UPPs",
+      "item": [
+        {
+          "name": "Listar UPPs",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const res = pm.response.json();",
+                "if (res.data && res.data.length > 0) {",
+                "  pm.collectionVariables.set('uppId', res.data[0].id);",
+                "}"
+              ],
+              "type": "text/javascript"
+            }
+          }],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/upps?buscar=&municipio=&estatus=",
+              "query": [
+                { "key": "buscar", "value": "" },
+                { "key": "municipio", "value": "" },
+                { "key": "estatus", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear UPP",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/upps",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claveUPP\": \"DGO10001234\",\n  \"nombre\": \"Rancho El Mezquite\",\n  \"municipio\": \"Durango\",\n  \"tipoExplotacion\": \"Cría y engorda\",\n  \"superficieHa\": 120,\n  \"propietarioId\": \"{{propietarioId}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🩺 Eventos Sanitarios",
+      "item": [
+        {
+          "name": "Listar eventos",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/eventos?animalId={{animalId}}&tipo=&fechaDesde=&fechaHasta=",
+              "query": [
+                { "key": "animalId", "value": "{{animalId}}" },
+                { "key": "tipo", "value": "" },
+                { "key": "fechaDesde", "value": "" },
+                { "key": "fechaHasta", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear evento sanitario",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/eventos",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animalId\": \"{{animalId}}\",\n  \"tipo\": \"VACUNACION\",\n  \"fecha\": \"2026-06-01\",\n  \"descripcion\": \"Vacuna contra brucelosis\",\n  \"resultado\": \"Positivo\",\n  \"mvzResponsable\": \"Dr. Roberto Sánchez\",\n  \"cedulaMvz\": \"12345678\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Vacunación masiva (lote)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/eventos/lote",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animalIds\": [\"{{animalId}}\"],\n  \"tipo\": \"VACUNACION\",\n  \"fecha\": \"2026-06-01\",\n  \"descripcion\": \"Vacunación masiva brucelosis\",\n  \"mvzResponsable\": \"Dr. Roberto Sánchez\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar reactores TB/BR",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/eventos/reactores/lista"
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏷️ Aretes",
+      "item": [
+        {
+          "name": "Historial de aretes de animal",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/aretes/animal/{{animalId}}"
+          }
+        },
+        {
+          "name": "Transferir animal",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/aretes/transferir",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animalId\": \"{{animalId}}\",\n  \"nuevoPropietarioId\": \"\",\n  \"nuevaUppId\": \"\",\n  \"motivo\": \"Venta\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📄 Generar Documentos",
+      "item": [
+        {
+          "name": "Acta de Nacimiento",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/generar-documentos/acta-nacimiento",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animalId\": \"{{animalId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Contrato Compraventa",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/generar-documentos/compraventa",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animalId\": \"{{animalId}}\",\n  \"compradorId\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Programación de Pruebas",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/generar-documentos/programacion-pruebas",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uppId\": \"{{uppId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Solicitud de Prueba",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/generar-documentos/solicitud-prueba",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uppId\": \"{{uppId}}\",\n  \"motivo_numero\": 3\n}"
+            }
+          }
+        },
+        {
+          "name": "Solicitud de Exportación",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/generar-documentos/solicitud-exportacion",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"animalIds\": [\"{{animalId}}\"]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📡 IoT",
+      "item": [
+        {
+          "name": "Listar lecturas IoT",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/iot/lecturas?animalId={{animalId}}"
+          }
+        },
+        {
+          "name": "Listar alertas",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/iot/alertas"
+          }
+        },
+        {
+          "name": "Listar nodos",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/iot/nodos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "⛓️ Blockchain",
+      "item": [
+        {
+          "name": "Verificar integridad del sistema",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blockchain/verificar"
+          }
+        },
+        {
+          "name": "Historial blockchain de un registro",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blockchain/historial/animal/{{animalId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Dashboard y Búsqueda",
+      "item": [
+        {
+          "name": "Estadísticas del sistema",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/dashboard/stats"
+          }
+        },
+        {
+          "name": "Búsqueda global",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/busqueda?q=Hereford",
+              "query": [{ "key": "q", "value": "Hereford" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "👥 Admin Usuarios",
+      "item": [
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/usuarios"
+          }
+        },
+        {
+          "name": "Aprobar usuario",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/admin/usuarios/:id/aprobar",
+            "header": [{ "key": "Content-Type", "value": "application/json" }]
+          }
+        },
+        {
+          "name": "Suspender usuario",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/admin/usuarios/:id/suspender",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Incumplimiento de normas\",\n  \"tipo\": \"TEMPORAL\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "❤️ Health Check",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health"
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3001/api/docs"
+          }
+        }
+      ]
+    }
+  ]
+}

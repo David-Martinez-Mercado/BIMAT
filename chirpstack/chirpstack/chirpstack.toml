@@ -1,0 +1,95 @@
+# ChirpStack Network Server — SIGGAN
+# Región: US915 sub-band 2 (915 MHz México)
+
+[logging]
+  level = "info"
+
+[postgresql]
+  dsn = "postgresql://chirpstack:chirpstack@postgres/chirpstack?sslmode=disable"
+
+[redis]
+  servers = [
+    "redis://redis:6379",
+  ]
+
+[network]
+  net_id = "000000"
+  enabled_regions = [
+    "us915_0",
+  ]
+
+[api]
+  secret = "siggan-chirpstack-api-2026"
+
+[[regions]]
+  id = "us915_0"
+  description = "US915 sub-band 2 (Mexico 915MHz)"
+  common_name = "US915"
+
+  [regions.gateway]
+    [regions.gateway.backend]
+      type = "mqtt"
+
+      [regions.gateway.backend.mqtt]
+        event_topic   = "us915_0/gateway/+/event/+"
+        state_topic   = "us915_0/gateway/+/state/+"
+        command_topic = "us915_0/gateway/{{ gateway_id }}/command/{{ command }}"
+        server = "tcp://mosquitto:1883"
+
+  [regions.network]
+    rx_window       = 0
+    rx1_delay       = 1
+    rx1_dr_offset   = 0
+    rx2_dr          = 8
+    rx2_frequency   = 923300000
+    min_dr          = 0
+    max_dr          = 4
+    uplink_max_eirp = 30.0
+
+    # Sub-banda 2 — canales 8-15 (903.9–905.3 MHz, 125 kHz)
+    [[regions.network.uplink_channels]]
+      frequency = 903900000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    [[regions.network.uplink_channels]]
+      frequency = 904100000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    [[regions.network.uplink_channels]]
+      frequency = 904300000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    [[regions.network.uplink_channels]]
+      frequency = 904500000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    [[regions.network.uplink_channels]]
+      frequency = 904700000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    [[regions.network.uplink_channels]]
+      frequency = 904900000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    [[regions.network.uplink_channels]]
+      frequency = 905100000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    [[regions.network.uplink_channels]]
+      frequency = 905300000
+      min_dr = 0
+      max_dr = 3
+      enabled = true
+    # Canal 500 kHz sub-banda 2
+    [[regions.network.uplink_channels]]
+      frequency = 904600000
+      min_dr = 4
+      max_dr = 4
+      enabled = true

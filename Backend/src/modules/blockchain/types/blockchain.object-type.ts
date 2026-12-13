@@ -1,0 +1,124 @@
+import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
+import GraphQLJSON from 'graphql-type-json';
+
+export enum TipoRegistroGQL {
+  animal = 'animal', evento = 'evento', certificado = 'certificado', venta = 'venta',
+  usuario = 'usuario', propietario = 'propietario', upp = 'upp', formulario = 'formulario',
+  historial_arete = 'historial_arete', documento = 'documento',
+}
+registerEnumType(TipoRegistroGQL, { name: 'TipoRegistro' });
+
+@ObjectType()
+export class BloqueSimulado {
+  @Field(() => ID) id: string;
+  @Field() hashActual: string;
+  @Field() hashAnterior: string;
+  @Field() tipoRegistro: string;
+  @Field() referenciaId: string;
+  @Field() hashDatos: string;
+  @Field() funcionMatem: string;
+  @Field() hashFinal: string;
+  @Field() timestamp: Date;
+}
+
+@ObjectType()
+export class CadenaPaginada {
+  @Field(() => Int) total: number;
+  @Field(() => Int) pagina: number;
+  @Field(() => Int) porPagina: number;
+  @Field(() => Int) totalPaginas: number;
+  @Field(() => [BloqueSimulado]) bloques: BloqueSimulado[];
+}
+
+@ObjectType()
+export class RegistrarResultado {
+  @Field() mensaje: string;
+  @Field(() => ID) blockId: string;
+  @Field() hashActual: string;
+  @Field() hashFinal: string;
+}
+
+@ObjectType()
+export class ResultadoVerificacion {
+  @Field() valido: boolean;
+  @Field() tipoAlerta: string;
+  @Field() hashEsperado: string;
+  @Field(() => String, { nullable: true }) hashAlmacenado?: string | null;
+  @Field() mensaje: string;
+}
+
+@ObjectType()
+export class BloqueCorrupto {
+  @Field(() => Int) indice: number;
+  @Field(() => ID) id: string;
+  @Field() tipo: string;
+  @Field() referenciaId: string;
+}
+
+@ObjectType()
+export class ResultadoCadena {
+  @Field() integra: boolean;
+  @Field(() => Int) totalBloques: number;
+  @Field(() => [BloqueCorrupto]) bloquesCorruptos: BloqueCorrupto[];
+  @Field() mensaje: string;
+}
+
+@ObjectType()
+export class LogIntegridad {
+  @Field(() => ID) id: string;
+  @Field() tipoAlerta: string;
+  @Field() tipoRegistro: string;
+  @Field() referenciaId: string;
+  @Field(() => String, { nullable: true }) detalles?: string | null;
+  @Field() timestamp: Date;
+}
+
+@ObjectType()
+export class AlertasResultado {
+  @Field(() => Int) total: number;
+  @Field(() => Int) pagina: number;
+  @Field(() => [GraphQLJSON]) resumen: unknown[];
+  @Field(() => [LogIntegridad]) logs: LogIntegridad[];
+}
+
+@ObjectType()
+export class MensajeBlockchain {
+  @Field() mensaje: string;
+}
+
+@ObjectType()
+export class AuditoriaResultado {
+  @Field() tipo: string;
+  @Field(() => ID) referenciaId: string;
+  @Field(() => Int) totalRegistros: number;
+  @Field(() => Date, { nullable: true }) primerRegistro?: Date | null;
+  @Field(() => Date, { nullable: true }) ultimoRegistro?: Date | null;
+  @Field(() => [BloqueSimulado]) historialBloques: BloqueSimulado[];
+  @Field(() => [LogIntegridad]) logsIntegridad: LogIntegridad[];
+}
+
+@ObjectType()
+export class CertificadoResultado {
+  @Field() mensaje: string;
+  @Field() folio: string;
+  @Field() rutaArchivo: string;
+  @Field(() => GraphQLJSON) certificado: unknown;
+}
+
+@ObjectType()
+export class ResultadoVerificacionCertificado {
+  @Field() valido: boolean;
+  @Field() folio: string;
+  @Field() mensaje: string;
+  @Field(() => GraphQLJSON) detalles: unknown;
+}
+
+@ObjectType()
+export class HashDemoResultado {
+  @Field() input: string;
+  @Field() timestamp: string;
+  @Field() sha256: string;
+  @Field() funcionMatematica: string;
+  @Field() hashFinal: string;
+  @Field(() => GraphQLJSON) descripcion: unknown;
+}

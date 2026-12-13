@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>BIMAT — Vista general de pantallas</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+  header {
+    background: linear-gradient(135deg, #064e3b, #022c22);
+    color: white;
+    padding: 24px 28px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 22px; }
+  header p { margin: 0; color: #a7f3d0; font-size: 14px; max-width: 900px; line-height: 1.5; }
+  header p b { color: #fde68a; }
+  .toolbar {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    padding: 14px 28px; background: white; border-bottom: 1px solid #e2e8f0;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .toolbar label { font-size: 13px; color: #475569; display: flex; align-items: center; gap: 6px; }
+  .toolbar select, .toolbar input[type=range] { font-size: 13px; }
+  .toolbar button {
+    border: 1px solid #cbd5e1; background: #f8fafc; padding: 6px 12px; border-radius: 8px;
+    font-size: 13px; cursor: pointer; color: #334155;
+  }
+  .toolbar button:hover { background: #f1f5f9; }
+  main {
+    padding: 24px 28px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 22px;
+  }
+  .card {
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+  }
+  .card-head .title { font-size: 13px; font-weight: 600; color: #0f172a; }
+  .card-head .path { font-size: 11px; color: #94a3b8; font-family: monospace; }
+  .card-head a { font-size: 11px; color: #059669; text-decoration: none; }
+  .card-head a:hover { text-decoration: underline; }
+  .frame-wrap { position: relative; width: 100%; height: 260px; overflow: hidden; background: #f8fafc; }
+  .frame-wrap iframe {
+    position: absolute; top: 0; left: 0;
+    width: 1440px; height: 900px;
+    border: 0;
+    transform: scale(0.27);
+    transform-origin: top left;
+  }
+  .section-title {
+    grid-column: 1 / -1;
+    margin: 18px 0 -6px;
+    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: #475569;
+  }
+  .zoom-160 .frame-wrap { height: 380px; }
+  .zoom-160 .frame-wrap iframe { transform: scale(0.4); }
+  .zoom-100 .frame-wrap { height: 620px; }
+  .zoom-100 .frame-wrap iframe { transform: scale(0.65); }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🐄 BIMAT — Vista general de pantallas</h1>
+    <p>
+      Cada recuadro carga la pantalla real de la app (no son capturas). <b>Inicia sesión primero
+      en una pestaña normal de http://localhost:3000</b> — esta página comparte esa misma sesión
+      (mismo origen), así que las pantallas que requieren login se verán ya autenticadas. Si abres
+      esto sin haber iniciado sesión, esas tarjetas mostrarán la pantalla de Login en su lugar.
+    </p>
+  </header>
+
+  <div class="toolbar">
+    <button onclick="document.body.className=''">Zoom chico</button>
+    <button onclick="document.body.className='zoom-160'">Zoom mediano</button>
+    <button onclick="document.body.className='zoom-100'">Zoom grande</button>
+    <button onclick="document.querySelectorAll('iframe').forEach(f=>f.src=f.src)">↻ Recargar todas</button>
+    <span style="font-size:12px;color:#94a3b8;">Tip: clic en "abrir" en cualquier tarjeta para verla a tamaño completo.</span>
+  </div>
+
+  <main id="grid"></main>
+
+  <script>
+    const BASE = 'http://localhost:3000';
+
+    const secciones = [
+      {
+        titulo: 'Públicas (sin sesión)',
+        pantallas: [
+          { label: 'Login', path: '/login' },
+          { label: 'Registro', path: '/registro' },
+          { label: 'Verificar Ganado (público)', path: '/verificar' },
+        ],
+      },
+      {
+        titulo: 'Generales',
+        pantallas: [
+          { label: 'Dashboard', path: '/' },
+          { label: 'Notificaciones', path: '/notificaciones' },
+          { label: 'Búsqueda', path: '/busqueda' },
+        ],
+      },
+      {
+        titulo: 'Ganado',
+        pantallas: [
+          { label: 'Animales (lista)', path: '/animales' },
+          { label: 'Registrar Animal', path: '/animales/nuevo' },
+          { label: 'Eventos Sanitarios', path: '/eventos' },
+          { label: 'Aretes', path: '/aretes' },
+        ],
+      },
+      {
+        titulo: 'Ranchos y Propietarios',
+        pantallas: [
+          { label: 'UPPs (Ranchos)', path: '/upps' },
+          { label: 'Propietarios', path: '/propietarios' },
+          { label: 'Cuarentena', path: '/cuarentena' },
+        ],
+      },
+      {
+        titulo: 'Comercio y trámites',
+        pantallas: [
+          { label: 'Marketplace', path: '/marketplace' },
+          { label: 'Formularios SENASICA', path: '/formularios' },
+        ],
+      },
+      {
+        titulo: 'Tecnología',
+        pantallas: [
+          { label: 'IoT & Sensores', path: '/iot' },
+          { label: 'Biometría & QR', path: '/biometria' },
+        ],
+      },
+      {
+        titulo: 'Administración',
+        pantallas: [
+          { label: 'Admin Usuarios', path: '/admin/usuarios' },
+          { label: 'Admin Blockchain', path: '/admin/blockchain' },
+        ],
+      },
+    ];
+
+    const grid = document.getElementById('grid');
+    for (const seccion of secciones) {
+      const h = document.createElement('div');
+      h.className = 'section-title';
+      h.textContent = seccion.titulo;
+      grid.appendChild(h);
+
+      for (const p of seccion.pantallas) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-head">
+            <div>
+              <div class="title">${p.label}</div>
+              <div class="path">${p.path}</div>
+            </div>
+            <a href="${BASE}${p.path}" target="_blank" rel="noopener">abrir ↗</a>
+          </div>
+          <div class="frame-wrap">
+            <iframe src="${BASE}${p.path}" loading="lazy"></iframe>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+    }
+  </script>
+</body>
+</html>

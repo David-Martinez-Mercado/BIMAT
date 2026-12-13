@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist-nest"
+  },
+  "include": ["src/main.ts", "src/app.module.ts", "src/health.resolver.ts", "src/auth/**/*", "src/prisma/**/*", "src/modules/**/*", "src/common/**/*", "src/config/env.validation.ts"],
+  "exclude": ["node_modules", "dist", "dist-nest", "src/routes", "src/middleware", "src/services", "src/config/database.ts", "src/__tests__", "src/index.ts"]
+}
