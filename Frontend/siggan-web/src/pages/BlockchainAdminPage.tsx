@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Shield, AlertTriangle, Link, RefreshCw, CheckCircle, XCircle, Clock, ChevronDown, ChevronUp, Trash2, Search, Fingerprint, Upload } from 'lucide-react';
+import { Shield, AlertTriangle, Link, RefreshCw, CheckCircle, XCircle, Clock, ChevronDown, ChevronUp, Archive, Search, Fingerprint, Upload } from 'lucide-react';
 import {
-  getAlertasIntegridad, getCadena, verificarCadenaCompleta, limpiarAlertas,
+  getAlertasIntegridad, getCadena, verificarCadenaCompleta, archivarAlertas,
   busquedaHistorial, getAuditoria, buscarIris,
 } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -25,6 +25,17 @@ const SEVERIDAD_VARIANT: Record<string, AlertVariant> = {
   FRAUDE: 'danger',
   CADENA_INVALIDA: 'warning',
   VERIFICADO: 'success',
+};
+
+// Un bloque roto no siempre significa lo mismo, y la diferencia decide qué hacer:
+// un hash alterado es una edición del contenido; un padre ausente significa que
+// falta un bloque de la tabla, es decir, que alguien lo borró.
+const MOTIVO_RUPTURA: Record<string, string> = {
+  HASH_ALTERADO: 'contenido alterado',
+  HASH_FINAL_ALTERADO: 'hash final alterado',
+  PADRE_AUSENTE: 'falta el bloque anterior (borrado)',
+  ORDEN_INCONSISTENTE: 'orden inconsistente',
+  HUECO_DE_INDICE: 'hueco en el contador',
 };
 
 const BlockchainAdminPage: React.FC = () => {
@@ -124,9 +135,9 @@ const BlockchainAdminPage: React.FC = () => {
     setVerificando(false);
   };
 
-  const limpiarHistorial = async () => {
+  const archivarHistorial = async () => {
     try {
-      await limpiarAlertas();
+      await archivarAlertas();
       setAlertas([]);
       setAlertasTotal(0);
     } catch { /* */ }
@@ -215,14 +226,15 @@ const BlockchainAdminPage: React.FC = () => {
               <option value="MANIPULACION">Manipulación</option>
               <option value="FRAUDE">Fraude</option>
               <option value="CADENA_INVALIDA">Cadena inválida</option>
+              <option value="SIN_SELLAR">Sin sellar</option>
               <option value="VERIFICADO">Verificado</option>
             </Select>
             <Button variant="secondary" size="sm" disabled={loading} icon={<RefreshCw size={14} className={loading ? 'animate-spin' : ''} />} onClick={() => setAlertasRefresh(r => r + 1)}>
               Actualizar
             </Button>
             {alertasTotal > 0 ? (
-              <Button variant="danger" size="sm" icon={<Trash2 size={14} />} className="ml-auto" onClick={() => setConfirmLimpiar(true)}>
-                Limpiar historial
+              <Button variant="secondary" size="sm" icon={<Archive size={14} />} className="ml-auto" onClick={() => setConfirmLimpiar(true)}>
+                Marcar como revisadas
               </Button>
             ) : (
               <span className="text-xs text-slate-400 ml-auto">Sin alertas</span>
@@ -334,10 +346,16 @@ const BlockchainAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="grid grid-cols-3 gap-3 text-sm">
                 <Card padding="sm">
                   <p className="text-slate-400 text-xs">Total bloques</p>
                   <p className="font-bold text-lg text-slate-800">{verificacion.totalBloques}</p>
+                </Card>
+                <Card padding="sm" className={verificacion.segmentos > 1 ? 'bg-amber-50 border-amber-200' : ''}>
+                  <p className="text-slate-400 text-xs">Segmentos de cadena</p>
+                  <p className={cn('font-bold text-lg', verificacion.segmentos > 1 ? 'text-amber-700' : 'text-slate-800')}>
+                    {verificacion.segmentos ?? 1}
+                  </p>
                 </Card>
                 <Card padding="sm" className={verificacion.bloquesCorruptos?.length > 0 ? 'bg-red-50 border-red-200' : ''}>
                   <p className="text-slate-400 text-xs">Bloques corruptos</p>
@@ -349,12 +367,23 @@ const BlockchainAdminPage: React.FC = () => {
 
               {verificacion.bloquesCorruptos?.length > 0 && (
                 <div className="mt-3 space-y-2">
-                  <p className="text-sm font-semibold text-red-700">Bloques alterados:</p>
+                  <p className="text-sm font-semibold text-red-700">Bloques afectados:</p>
                   {verificacion.bloquesCorruptos.map((b: any) => (
                     <div key={b.id} className="bg-white border border-red-200 rounded-lg px-3 py-2 text-xs font-mono">
-                      <span className="text-red-600">#{b.indice}</span>
-                      <span className="text-slate-500 ml-2">{b.tipo}</span>
-                      <span className="text-slate-400 ml-2">{b.referenciaId?.slice(0,12)}...</span>
+                      <div>
+                        <span className="text-red-600">#{b.indiceCadena ?? b.indice}</span>
+                        <span className="text-slate-500 ml-2">{b.tipo}</span>
+                        <span className="text-slate-400 ml-2">{b.referenciaId?.slice(0,12)}...</span>
+                      </div>
+                      {/* El motivo importa: un hash alterado es una edición del contenido;
+                          un padre ausente significa que falta un bloque. */}
+                      <div className="mt-1 flex flex-wrap gap-1 font-sans">
+                        {(b.motivos ?? []).map((m: string) => (
+                          <span key={m} className="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px]">
+                            {MOTIVO_RUPTURA[m] ?? m}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -519,11 +548,10 @@ const BlockchainAdminPage: React.FC = () => {
 
       <ConfirmDialog
         open={confirmLimpiar}
-        title="Limpiar historial de alertas"
-        message={`¿Eliminar ${alertasTotal} alertas del historial? Esta acción no se puede deshacer.`}
-        confirmLabel="Eliminar"
-        danger
-        onConfirm={limpiarHistorial}
+        title="Marcar alertas como revisadas"
+        message={`¿Marcar ${alertasTotal} alerta(s) como revisadas? No se borran: dejan de listarse aquí, pero quedan en el historial con tu nombre y la fecha.`}
+        confirmLabel="Marcar revisadas"
+        onConfirm={archivarHistorial}
         onCancel={() => setConfirmLimpiar(false)}
       />
     </div>

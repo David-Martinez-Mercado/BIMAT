@@ -69,7 +69,7 @@ export class BiometriaService {
       const mensaje = e instanceof Error ? e.message : String(e);
       console.error('[blockchain] error registrar iris:', mensaje);
       await this.prisma.logIntegridad.create({
-        data: { tipoAlerta: 'MANIPULACION', tipoRegistro: 'animal', referenciaId: animalId, detalles: `Registro blockchain fallido al actualizar iris: ${mensaje}` },
+        data: { tipoAlerta: 'SIN_SELLAR', tipoRegistro: 'animal', referenciaId: animalId, detalles: `Registro blockchain fallido al actualizar iris: ${mensaje}` },
       }).catch(() => undefined);
     }
 

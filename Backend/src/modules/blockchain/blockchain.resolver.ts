@@ -10,7 +10,7 @@ import {
   HashDemoResultado, MensajeBlockchain, RegistrarResultado, ResultadoCadena,
   ResultadoVerificacion, ResultadoVerificacionCertificado, TipoRegistroGQL,
 } from './types/blockchain.object-type';
-import { BlockchainService, generarHash, funcionMatematica, generarHashFinal } from './blockchain.service';
+import { BlockchainService, BloqueRoto, generarHash, funcionMatematica, generarHashFinal } from './blockchain.service';
 import { BlockchainQueriesService } from './blockchain-queries.service';
 import { CertificadoService } from './certificado.service';
 
@@ -37,7 +37,12 @@ export class BlockchainResolver {
     return { mensaje: `Registro ${tipo}:${id} añadido a la cadena`, ...resultado };
   }
 
+  // Verificar escribe en la tabla de auditoria cuando encuentra una anomalia, asi que
+  // se restringe igual que las demas consultas de la cadena: sin esto, cualquier
+  // usuario con sesion podia provocar escrituras en el historial de integridad.
   @Query(() => ResultadoVerificacion)
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'MVZ')
   verificarBloque(@Args('tipo', { type: () => TipoRegistroGQL }) tipo: TipoRegistroGQL, @Args('id', { type: () => ID }) id: string) {
     return this.blockchain.verificarPorId(tipo, id);
   }
@@ -60,9 +65,13 @@ export class BlockchainResolver {
     const resultado = await this.blockchain.verificarCadena();
     return {
       ...resultado,
+      // El mensaje distingue las dos situaciones, que exigen respuestas opuestas: un
+      // hash alterado es una manipulación del contenido; una cadena partida en
+      // segmentos significa que faltan bloques y hay que averiguar quién los quitó.
       mensaje: resultado.integra
-        ? `Cadena íntegra — ${resultado.totalBloques} bloques verificados`
-        : `⚠️ CADENA COMPROMETIDA — ${resultado.bloquesCorruptos.length} bloque(s) alterados`,
+        ? `Cadena íntegra — ${resultado.totalBloques} bloques verificados en un solo segmento`
+        : `⚠️ CADENA COMPROMETIDA — ${resultado.bloquesCorruptos.length} bloque(s) afectados, cadena partida en ${resultado.segmentos} segmento(s): `
+          + resultado.bloquesCorruptos.map((b: BloqueRoto) => `${b.id.slice(0, 8)} (${b.motivos.join('+')})`).join(', '),
     };
   }
 
@@ -91,15 +100,16 @@ export class BlockchainResolver {
     @Args('pagina', { type: () => Int, nullable: true, defaultValue: 1 }) pagina: number,
     @Args('limite', { type: () => Int, nullable: true, defaultValue: 50 }) limite: number,
     @Args('tipo', { type: () => String, nullable: true }) tipo?: string,
+    @Args('incluirRevisadas', { type: () => Boolean, nullable: true, defaultValue: false }) incluirRevisadas?: boolean,
   ) {
-    return this.queries.alertas(pagina, Math.min(100, limite), tipo);
+    return this.queries.alertas(pagina, Math.min(100, limite), tipo, incluirRevisadas ?? false);
   }
 
   @Mutation(() => MensajeBlockchain)
   @UseGuards(RolesGuard)
   @Roles('ADMIN', 'MVZ')
-  limpiarAlertas() {
-    return this.queries.limpiarAlertas();
+  archivarAlertas(@CurrentUser() user: AuthUser) {
+    return this.queries.archivarAlertas(user.email ?? user.id);
   }
 
   @Query(() => AuditoriaResultado)

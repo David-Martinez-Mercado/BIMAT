@@ -516,6 +516,14 @@ enum TipoEventoReproductivo {
 
 model BlockchainSimulada {
   id           String   @id @default(uuid())
+  // Orden de escritura, y sobre todo: CONTADOR. La cadena de esta base esta hoy
+  // partida en cuatro segmentos porque tres bloques apuntan a un padre que ya no
+  // existe en la tabla (comprobado el 2026-09-03: 51 + 85 + 1 + 16 bloques). Con
+  // solo `hashAnterior` no hay forma de distinguir "aqui se borro un bloque" de
+  // "aqui nunca hubo nada": un contador autoincremental convierte un borrado en un
+  // hueco numerico visible. Ademas fija el orden de la cadena sin depender de
+  // `timestamp`, que tiene precision de milisegundos y puede empatar.
+  indice       BigInt   @unique @default(autoincrement())
   hashActual   String   @unique
   hashAnterior String
   tipoRegistro String // animal | evento | certificado | venta | usuario | propietario | upp | formulario | historial_arete | documento
@@ -533,12 +541,17 @@ model BlockchainSimulada {
 
 model LogIntegridad {
   id           String   @id @default(uuid())
-  tipoAlerta   String // VERIFICADO | MANIPULACION | FRAUDE | CADENA_INVALIDA
+  tipoAlerta   String // VERIFICADO | MANIPULACION | FRAUDE | CADENA_INVALIDA | SIN_SELLAR
   tipoRegistro String
   referenciaId String
   detalles     String?
   timestamp    DateTime @default(now())
+  // Las alertas no se borran: se archivan. El historial de manipulaciones es la
+  // razon de ser del modulo; poder vaciarlo desde la propia pantalla lo anulaba.
+  revisadaEn   DateTime?
+  revisadaPor  String?
 
+  @@index([tipoAlerta, timestamp])
   @@map("logs_integridad")
 }
 

@@ -168,7 +168,7 @@ export class AnimalesService {
       const mensaje = e instanceof Error ? e.message : String(e);
       console.error('[blockchain] error registrar animal:', mensaje);
       await this.prisma.logIntegridad.create({
-        data: { tipoAlerta: 'MANIPULACION', tipoRegistro: 'animal', referenciaId: animal.id, detalles: `Registro blockchain fallido al crear animal: ${mensaje}` },
+        data: { tipoAlerta: 'SIN_SELLAR', tipoRegistro: 'animal', referenciaId: animal.id, detalles: `Registro blockchain fallido al crear animal: ${mensaje}` },
       }).catch(() => undefined);
     }
 

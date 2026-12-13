@@ -9,6 +9,14 @@
  *   npx tsx scripts/reregistrar-blockchain.ts
  *   npx tsx scripts/reregistrar-blockchain.ts --solo animal
  *   npx tsx scripts/reregistrar-blockchain.ts --dry-run
+ *   npx tsx scripts/reregistrar-blockchain.ts --reintentar-sin-sellar
+ *
+ * `--reintentar-sin-sellar` es el modo importante en operación diaria. El sellado de
+ * un registro de negocio es best-effort: si falla, la operación se confirma igual y
+ * queda un hueco silencioso en la trazabilidad. Ahora esos fallos dejan una alerta
+ * SIN_SELLAR en `logs_integridad`, y este modo las recorre, vuelve a intentar el
+ * sellado y marca como revisadas las que salen bien. Sin él, la lista de pendientes
+ * solo crecería.
  */
 
 import * as dotenv from 'dotenv';
@@ -26,6 +34,7 @@ const args       = process.argv.slice(2);
 const dryRun     = args.includes('--dry-run');
 const soloIdx    = args.indexOf('--solo');
 const soloTipo   = soloIdx !== -1 ? args[soloIdx + 1] as TipoRegistro : null;
+const reintentar = args.includes('--reintentar-sin-sellar');
 
 const tiposAEjecutar = soloTipo && TIPOS.includes(soloTipo) ? [soloTipo] : TIPOS;
 
@@ -44,7 +53,54 @@ async function obtenerIds(tipo: TipoRegistro): Promise<string[]> {
   }
 }
 
+/**
+ * Recorre las alertas SIN_SELLAR pendientes y vuelve a intentar el sellado de cada
+ * registro. Las que salen bien se marcan como revisadas; las que vuelven a fallar se
+ * dejan abiertas, porque el problema sigue ahi y alguien tiene que verlo.
+ */
+async function reintentarSinSellar(): Promise<number> {
+  const pendientes = await prisma.logIntegridad.findMany({
+    where: { tipoAlerta: 'SIN_SELLAR', revisadaEn: null },
+    orderBy: { timestamp: 'asc' },
+  });
+
+  console.log('\n=== Reintento de registros sin sellar ===');
+  if (pendientes.length === 0) {
+    console.log('  No hay registros pendientes de sellar.');
+    return 0;
+  }
+  console.log(`  ${pendientes.length} pendiente(s)\n`);
+
+  let ok = 0;
+  let err = 0;
+  for (const p of pendientes) {
+    const tipo = p.tipoRegistro as TipoRegistro;
+    process.stdout.write(`    ${tipo.padEnd(16)} ${p.referenciaId.slice(0, 8)}... `);
+    if (dryRun) { process.stdout.write('(dry-run)\n'); ok++; continue; }
+    try {
+      await registrarPorId(tipo, p.referenciaId);
+      await prisma.logIntegridad.update({
+        where: { id: p.id },
+        data: { revisadaEn: new Date(), revisadaPor: 'reregistrar-blockchain --reintentar-sin-sellar' },
+      });
+      process.stdout.write('OK sellado\n');
+      ok++;
+    } catch (e: any) {
+      process.stdout.write(`FALLO ${e.message}\n`);
+      err++;
+    }
+  }
+  console.log(`\n  -> ${ok} sellados, ${err} siguen pendientes`);
+  return err;
+}
+
 async function main() {
+  // Salida temprana ANTES de cualquier escritura: este modo solo toca los pendientes.
+  if (reintentar) {
+    const err = await reintentarSinSellar();
+    if (err > 0) process.exitCode = 1;
+    return;
+  }
   console.log(`\n=== Re-registro blockchain SIGGAN ===`);
   if (dryRun) console.log('MODO DRY-RUN — no se escribirá nada\n');
   if (soloTipo) console.log(`Filtrando solo: ${soloTipo}\n`);

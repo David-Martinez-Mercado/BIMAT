@@ -4,6 +4,9 @@ const config: Config = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   roots: ['<rootDir>/src/__tests__'],
+  // Las pruebas de la cadena corren con la sal heredada; sin esto, blockchain-core
+  // aborta al importarse porque BLOCKCHAIN_SALT es obligatoria fuera de test.
+  setupFiles: ['<rootDir>/src/__tests__/setup-env.ts'],
   testMatch: ['**/*.test.ts'],
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.json' }],
@@ -19,7 +22,6 @@ const config: Config = {
   ],
   coverageReporters: ['text', 'lcov', 'html'],
   coverageDirectory: 'coverage',
-  setupFilesAfterFramework: [],
   testTimeout: 30000,
   verbose: true,
 };

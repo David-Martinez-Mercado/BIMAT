@@ -559,13 +559,15 @@ export const getCadena = async (params: any = {}) => {
 };
 
 export const verificarCadenaCompleta = async () => {
-  const data = await gql<{ verificarCadenaCompleta: any }>(`query { verificarCadenaCompleta { integra mensaje totalBloques bloquesCorruptos { id indice referenciaId tipo } } }`);
+  const data = await gql<{ verificarCadenaCompleta: any }>(`query { verificarCadenaCompleta { integra mensaje totalBloques segmentos bloquesCorruptos { id indice indiceCadena referenciaId tipo motivos } } }`);
   return { data: data.verificarCadenaCompleta };
 };
 
-export const limpiarAlertas = async () => {
-  const data = await gql<{ limpiarAlertas: any }>(`mutation { limpiarAlertas { mensaje } }`);
-  return { data: data.limpiarAlertas };
+// Archiva, no borra: el historial de manipulaciones es la evidencia de auditoría del
+// sistema. Se marca como revisado, con quién y cuándo, y deja de listarse por defecto.
+export const archivarAlertas = async () => {
+  const data = await gql<{ archivarAlertas: any }>(`mutation { archivarAlertas { mensaje } }`);
+  return { data: data.archivarAlertas };
 };
 
 export const getAuditoria = async (tipo: string, id: string) => {

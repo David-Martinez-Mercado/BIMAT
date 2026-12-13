@@ -14,22 +14,18 @@
  * a un smart-contract sin cambiar el modelo de seguridad.
  */
 
-import crypto from 'crypto';
 import prisma from '../config/database';
+// El algoritmo NO se reimplementa aqui. Estuvo escrito dos veces, byte a byte igual,
+// sobre la misma tabla que el modulo Nest: el dia que una copia cambiara, la otra
+// habria declarado corrupta la cadena entera. Ver blockchain-core.ts.
+import {
+  ADVISORY_LOCK_ID, GENESIS_HASH, SALT, N,
+  generarHash, funcionMatematica, generarHashFinal, hashDeBloque,
+  hashFinalDesdeAlmacenado, serializar,
+} from '../blockchain-core';
 
-// ─── Constantes ───────────────────────────────────────────────────────────────
-const SALT = process.env.BLOCKCHAIN_SALT ?? (() => {
-  if (process.env.NODE_ENV !== 'test') {
-    console.warn('[blockchain] ADVERTENCIA: BLOCKCHAIN_SALT no configurada. Usando valor por defecto inseguro.');
-  }
-  return 'SIGGAN_INTEGRITY_SALT_2026';
-})();
-const N    = 1_000_000_007n;   // Primo grande módulo para F(data)
+export { generarHash, funcionMatematica, generarHashFinal, serializar, SALT, N, GENESIS_HASH };
 
-// Hash del bloque génesis (bloque 0, sin predecesor)
-const GENESIS_HASH = '0'.repeat(64);
-
-// ─── Tipos públicos ────────────────────────────────────────────────────────────
 export type TipoRegistro =
   | 'animal'
   | 'evento'
@@ -59,76 +55,10 @@ export interface ResultadoCadena {
 // ─── Utilidades internas ───────────────────────────────────────────────────────
 
 /** Criba de Eratóstenes — genera los primeros primos hasta `limit` */
-function generarPrimos(limit: number): number[] {
-  const comp = new Uint8Array(limit + 1);
-  const primos: number[] = [];
-  for (let i = 2; i <= limit; i++) {
-    if (!comp[i]) {
-      primos.push(i);
-      for (let j = i * i; j <= limit; j += i) comp[j] = 1;
-    }
-  }
-  return primos;
-}
 
 // 1 229 primos (suficiente para cualquier payload razonable)
-const PRIMOS = generarPrimos(10_000);
 
-/** Exponenciación modular rápida con BigInt */
-function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
-  if (mod === 1n) return 0n;
-  let result = 1n;
-  base = base % mod;
-  while (exp > 0n) {
-    if (exp & 1n) result = result * base % mod;
-    exp >>= 1n;
-    base  = base * base % mod;
-  }
-  return result;
-}
-
-/** Serialización determinista (claves ordenadas alfabéticamente) */
-function serializar(data: Record<string, unknown>): string {
-  const ordenado = Object.keys(data)
-    .sort()
-    .reduce<Record<string, unknown>>((acc, k) => { acc[k] = data[k]; return acc; }, {});
-  return JSON.stringify(ordenado);
-}
-
-// ─── Funciones públicas de hash ────────────────────────────────────────────────
-
-/**
- * 1. SHA-256 estándar del dato serializado.
- */
-export function generarHash(data: string): string {
-  return crypto.createHash('sha256').update(data, 'utf8').digest('hex');
-}
-
-/**
- * 2. Función matemática personalizada:
- *    F(d) = Σᵢ [ ASCII(dᵢ) · Pᵢ^i ]  mod N
- *    donde Pᵢ es el i-ésimo primo y N = 1 000 000 007
- */
-export function funcionMatematica(data: string): string {
-  let acc = 0n;
-  for (let i = 0; i < data.length; i++) {
-    const ascii  = BigInt(data.charCodeAt(i));
-    const primo  = BigInt(PRIMOS[i % PRIMOS.length]);
-    const expo   = BigInt(i + 1);
-    acc = (acc + ascii * modPow(primo, expo, N)) % N;
-  }
-  return acc.toString();
-}
-
-/**
- * 3. Hash final:
- *    FINAL_HASH = SHA256( SHA256(data) + F(data) + SALT + timestamp )
- */
-export function generarHashFinal(data: string, timestamp: string): string {
-  const sha  = generarHash(data);
-  const fmat = funcionMatematica(data);
-  return generarHash(sha + fmat + SALT + timestamp);
-}
+// Las funciones de hash y la serializacion se reexportan arriba desde el nucleo.
 
 // ─── Blockchain simulada ───────────────────────────────────────────────────────
 
@@ -137,7 +67,6 @@ export function generarHashFinal(data: string, timestamp: string): string {
  *    hashActual = SHA256( hashAnterior + tipo + referenciaId + hashFinal + timestamp )
  */
 // Advisory lock ID fijo para serializar escrituras en la cadena (evita race conditions)
-const ADVISORY_LOCK_ID = 7777n;
 
 export async function registrarEnBlockchainSimulada(
   tipo:        TipoRegistro,
@@ -155,13 +84,16 @@ export async function registrarEnBlockchainSimulada(
   const bloque = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_ID})`;
 
+    // Por `indice`, no por `timestamp`: mismo criterio que el modulo Nest, que
+    // escribe en esta misma tabla. Si los dos ordenaran distinto, cada uno veria la
+    // cadena del otro como rota.
     const ultimo = await tx.blockchainSimulada.findFirst({
-      orderBy: { timestamp: 'desc' },
+      orderBy: { indice: 'desc' },
       select:  { hashActual: true },
     });
     const hashAnterior = ultimo?.hashActual ?? GENESIS_HASH;
 
-    const hashActual = generarHash(hashAnterior + tipo + referenciaId + hashFinal + ts);
+    const hashActual = hashDeBloque(hashAnterior, tipo, referenciaId, hashFinal, ts);
 
     return tx.blockchainSimulada.create({
       data: {
@@ -192,7 +124,7 @@ export async function verificarIntegridad(
   // Buscar el bloque más reciente para este registro
   const bloque = await prisma.blockchainSimulada.findFirst({
     where:   { tipoRegistro: tipo, referenciaId },
-    orderBy: { timestamp: 'desc' },
+    orderBy: { indice: 'desc' },
   });
 
   if (!bloque) {
@@ -240,7 +172,7 @@ export async function verificarIntegridad(
  */
 export async function verificarCadena(): Promise<ResultadoCadena> {
   const bloques = await prisma.blockchainSimulada.findMany({
-    orderBy: { timestamp: 'asc' },
+    orderBy: { indice: 'asc' },
   });
 
   const corruptos: ResultadoCadena['bloquesCorruptos'] = [];

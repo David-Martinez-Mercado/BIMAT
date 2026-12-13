@@ -124,7 +124,7 @@ export class MarketplaceService {
         advertencia = 'Registro blockchain pendiente. Contacte al administrador.';
         console.error(`CRITICO [blockchain] ${bTipo} ${bId}:`, mensaje);
         await this.prisma.logIntegridad.create({
-          data: { tipoAlerta: 'FRAUDE', tipoRegistro: bTipo, referenciaId: bId, detalles: `Registro blockchain fallido tras transferencia: ${mensaje}. Requiere registro manual.` },
+          data: { tipoAlerta: 'SIN_SELLAR', tipoRegistro: bTipo, referenciaId: bId, detalles: `Registro blockchain fallido tras transferencia: ${mensaje}. Requiere registro manual.` },
         }).catch(() => undefined);
       }
     }

@@ -11,6 +11,9 @@ registerEnumType(TipoRegistroGQL, { name: 'TipoRegistro' });
 @ObjectType()
 export class BloqueSimulado {
   @Field(() => ID) id: string;
+  // Orden real de la cadena. Se expone como String porque es un BigInt de Postgres
+  // y GraphQL Int se queda corto.
+  @Field(() => String) indice: string;
   @Field() hashActual: string;
   @Field() hashAnterior: string;
   @Field() tipoRegistro: string;
@@ -50,15 +53,19 @@ export class ResultadoVerificacion {
 @ObjectType()
 export class BloqueCorrupto {
   @Field(() => Int) indice: number;
+  @Field(() => String) indiceCadena: string;
   @Field(() => ID) id: string;
   @Field() tipo: string;
   @Field() referenciaId: string;
+  // HASH_ALTERADO | HASH_FINAL_ALTERADO | PADRE_AUSENTE | ORDEN_INCONSISTENTE | HUECO_DE_INDICE
+  @Field(() => [String]) motivos: string[];
 }
 
 @ObjectType()
 export class ResultadoCadena {
   @Field() integra: boolean;
   @Field(() => Int) totalBloques: number;
+  @Field(() => Int) segmentos: number;
   @Field(() => [BloqueCorrupto]) bloquesCorruptos: BloqueCorrupto[];
   @Field() mensaje: string;
 }
@@ -71,6 +78,8 @@ export class LogIntegridad {
   @Field() referenciaId: string;
   @Field(() => String, { nullable: true }) detalles?: string | null;
   @Field() timestamp: Date;
+  @Field(() => Date, { nullable: true }) revisadaEn?: Date | null;
+  @Field(() => String, { nullable: true }) revisadaPor?: string | null;
 }
 
 @ObjectType()

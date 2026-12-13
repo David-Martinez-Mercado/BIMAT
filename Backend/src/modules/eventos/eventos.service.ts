@@ -108,7 +108,7 @@ export class EventosService {
       const mensaje = e instanceof Error ? e.message : String(e);
       console.error('[blockchain] error registrar evento:', mensaje);
       await this.prisma.logIntegridad.create({
-        data: { tipoAlerta: 'MANIPULACION', tipoRegistro: 'evento', referenciaId: evento.id, detalles: `Registro blockchain fallido al crear evento: ${mensaje}` },
+        data: { tipoAlerta: 'SIN_SELLAR', tipoRegistro: 'evento', referenciaId: evento.id, detalles: `Registro blockchain fallido al crear evento: ${mensaje}` },
       }).catch(() => undefined);
     }
 

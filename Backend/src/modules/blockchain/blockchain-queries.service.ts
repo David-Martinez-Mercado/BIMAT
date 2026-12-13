@@ -16,13 +16,16 @@ export class BlockchainQueriesService {
     const where: Prisma.BlockchainSimuladaWhereInput = tipo && TIPOS_VALIDOS.includes(tipo as TipoRegistro) ? { tipoRegistro: tipo } : {};
     const [total, bloques] = await Promise.all([
       this.prisma.blockchainSimulada.count({ where }),
-      this.prisma.blockchainSimulada.findMany({ where, orderBy: { timestamp: 'desc' }, skip: (page - 1) * limit, take: limit }),
+      this.prisma.blockchainSimulada.findMany({ where, orderBy: { indice: 'desc' }, skip: (page - 1) * limit, take: limit }),
     ]);
     return { total, pagina: page, porPagina: limit, totalPaginas: Math.ceil(total / limit), bloques };
   }
 
-  async alertas(page = 1, limit = 50, tipoAlerta?: string) {
-    const where: Prisma.LogIntegridadWhereInput = tipoAlerta ? { tipoAlerta } : {};
+  async alertas(page = 1, limit = 50, tipoAlerta?: string, incluirRevisadas = false) {
+    const where: Prisma.LogIntegridadWhereInput = {
+      ...(tipoAlerta ? { tipoAlerta } : {}),
+      ...(incluirRevisadas ? {} : { revisadaEn: null }),
+    };
     const [total, logs] = await Promise.all([
       this.prisma.logIntegridad.count({ where }),
       this.prisma.logIntegridad.findMany({ where, orderBy: { timestamp: 'desc' }, skip: (page - 1) * limit, take: limit }),
@@ -31,9 +34,16 @@ export class BlockchainQueriesService {
     return { total, pagina: page, resumen, logs };
   }
 
-  async limpiarAlertas() {
-    const { count } = await this.prisma.logIntegridad.deleteMany({});
-    return { mensaje: `${count} alertas eliminadas del historial` };
+  // Archiva, no borra. Una alerta de manipulacion es la evidencia de auditoria del
+  // sistema: poder vaciarla desde la propia pantalla anulaba la razon de ser del
+  // modulo. Se marca como revisada, con quien y cuando, y deja de listarse por
+  // defecto; el historial completo sigue disponible con `incluirRevisadas`.
+  async archivarAlertas(revisadaPor: string) {
+    const { count } = await this.prisma.logIntegridad.updateMany({
+      where: { revisadaEn: null },
+      data: { revisadaEn: new Date(), revisadaPor },
+    });
+    return { mensaje: `${count} alertas marcadas como revisadas por ${revisadaPor}` };
   }
 
   private async verificarAccesoAuditoria(user: AuthUser, tipo: TipoRegistro, id: string): Promise<{ permitido: boolean; motivo?: string }> {
@@ -69,7 +79,7 @@ export class BlockchainQueriesService {
     if (!acceso.permitido) throw new ForbiddenException(acceso.motivo ?? 'Acceso denegado');
 
     const [bloques, logs] = await Promise.all([
-      this.prisma.blockchainSimulada.findMany({ where: { tipoRegistro: tipo, referenciaId: id }, orderBy: { timestamp: 'asc' } }),
+      this.prisma.blockchainSimulada.findMany({ where: { tipoRegistro: tipo, referenciaId: id }, orderBy: { indice: 'asc' } }),
       this.prisma.logIntegridad.findMany({ where: { tipoRegistro: tipo, referenciaId: id }, orderBy: { timestamp: 'desc' }, take: 20 }),
     ]);
 
@@ -80,7 +90,7 @@ export class BlockchainQueriesService {
       if (ofertas.length > 0) {
         const ofertaIds = ofertas.map((o) => o.id);
         [bloquesVentas, logsVentas] = await Promise.all([
-          this.prisma.blockchainSimulada.findMany({ where: { tipoRegistro: 'venta', referenciaId: { in: ofertaIds } }, orderBy: { timestamp: 'asc' } }),
+          this.prisma.blockchainSimulada.findMany({ where: { tipoRegistro: 'venta', referenciaId: { in: ofertaIds } }, orderBy: { indice: 'asc' } }),
           this.prisma.logIntegridad.findMany({ where: { tipoRegistro: 'venta', referenciaId: { in: ofertaIds } }, orderBy: { timestamp: 'desc' }, take: 20 }),
         ]);
       }

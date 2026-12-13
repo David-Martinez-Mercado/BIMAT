@@ -8,24 +8,20 @@
  * se preserva byte a byte para que los hashes ya almacenados sigan siendo verificables.
  */
 
-import crypto from 'crypto';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+// El algoritmo vive en UN solo archivo, compartido con el arbol heredado de Express.
+// Ver la cabecera de blockchain-core.ts: dos copias de una formula de hash sobre la
+// misma tabla es una bomba de tiempo, no una duplicacion cosmetica.
+import {
+  ADVISORY_LOCK_ID, GENESIS_HASH, TipoRegistro,
+  generarHash, funcionMatematica, generarHashFinal, hashDeBloque,
+  hashFinalDesdeAlmacenado, serializar,
+} from '../../blockchain-core';
 
-const SALT = process.env.BLOCKCHAIN_SALT ?? (() => {
-  if (process.env.NODE_ENV !== 'test') {
-    console.warn('[blockchain] ADVERTENCIA: BLOCKCHAIN_SALT no configurada. Usando valor por defecto inseguro.');
-  }
-  return 'SIGGAN_INTEGRITY_SALT_2026';
-})();
-const N = 1_000_000_007n;
-const GENESIS_HASH = '0'.repeat(64);
-const ADVISORY_LOCK_ID = 7777n;
-
-export type TipoRegistro =
-  | 'animal' | 'evento' | 'certificado' | 'venta' | 'usuario'
-  | 'propietario' | 'upp' | 'formulario' | 'historial_arete' | 'documento';
+export { generarHash, funcionMatematica, generarHashFinal };
+export type { TipoRegistro };
 
 export interface ResultadoVerificacion {
   valido: boolean;
@@ -35,62 +31,33 @@ export interface ResultadoVerificacion {
   mensaje: string;
 }
 
+// Por que un bloque se reporta como roto. Antes todo era "corrupto" a secas y las
+// causas se confundian: un hash que no cuadra es manipulacion del contenido; un padre
+// que no existe en la tabla es un bloque BORRADO; un hueco en el contador es la prueba
+// independiente de ese borrado. Distinguirlas cambia por completo que hay que hacer.
+export type MotivoRuptura =
+  | 'HASH_ALTERADO'        // el propio hashActual no se recalcula igual
+  | 'HASH_FINAL_ALTERADO'  // hashDatos/funcionMatem no producen el hashFinal guardado
+  | 'PADRE_AUSENTE'        // hashAnterior no corresponde a ningun bloque de la tabla
+  | 'ORDEN_INCONSISTENTE'  // el padre existe, pero no es el bloque anterior
+  | 'HUECO_DE_INDICE';     // faltan indices entre este bloque y el anterior
+
+export interface BloqueRoto {
+  indice: number;
+  indiceCadena: string;
+  id: string;
+  tipo: string;
+  referenciaId: string;
+  motivos: MotivoRuptura[];
+}
+
 export interface ResultadoCadena {
   integra: boolean;
   totalBloques: number;
-  bloquesCorruptos: Array<{ indice: number; id: string; tipo: string; referenciaId: string }>;
-}
-
-function generarPrimos(limit: number): number[] {
-  const comp = new Uint8Array(limit + 1);
-  const primos: number[] = [];
-  for (let i = 2; i <= limit; i++) {
-    if (!comp[i]) {
-      primos.push(i);
-      for (let j = i * i; j <= limit; j += i) comp[j] = 1;
-    }
-  }
-  return primos;
-}
-
-const PRIMOS = generarPrimos(10_000);
-
-function modPow(base: bigint, exp: bigint, mod: bigint): bigint {
-  if (mod === 1n) return 0n;
-  let result = 1n;
-  base = base % mod;
-  while (exp > 0n) {
-    if (exp & 1n) result = (result * base) % mod;
-    exp >>= 1n;
-    base = (base * base) % mod;
-  }
-  return result;
-}
-
-function serializar(data: Record<string, unknown>): string {
-  const ordenado = Object.keys(data).sort().reduce<Record<string, unknown>>((acc, k) => { acc[k] = data[k]; return acc; }, {});
-  return JSON.stringify(ordenado);
-}
-
-export function generarHash(data: string): string {
-  return crypto.createHash('sha256').update(data, 'utf8').digest('hex');
-}
-
-export function funcionMatematica(data: string): string {
-  let acc = 0n;
-  for (let i = 0; i < data.length; i++) {
-    const ascii = BigInt(data.charCodeAt(i));
-    const primo = BigInt(PRIMOS[i % PRIMOS.length]);
-    const expo = BigInt(i + 1);
-    acc = (acc + ascii * modPow(primo, expo, N)) % N;
-  }
-  return acc.toString();
-}
-
-export function generarHashFinal(data: string, timestamp: string): string {
-  const sha = generarHash(data);
-  const fmat = funcionMatematica(data);
-  return generarHash(sha + fmat + SALT + timestamp);
+  // Una cadena sana tiene un segmento. Mas de uno significa que en algun punto se
+  // perdio el enlace, y el numero dice cuantas veces.
+  segmentos: number;
+  bloquesCorruptos: BloqueRoto[];
 }
 
 @Injectable()
@@ -111,9 +78,12 @@ export class BlockchainService {
     const bloque = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_ID})`;
 
-      const ultimo = await tx.blockchainSimulada.findFirst({ orderBy: { timestamp: 'desc' }, select: { hashActual: true } });
+      // Por `indice`, no por `timestamp`: la marca de tiempo empata entre bloques
+      // escritos en el mismo milisegundo y entonces este orden y el de verificarCadena
+      // pueden diferir, con lo que la cadena se declara rota sin que nadie la toque.
+      const ultimo = await tx.blockchainSimulada.findFirst({ orderBy: { indice: 'desc' }, select: { hashActual: true } });
       const hashAnterior = ultimo?.hashActual ?? GENESIS_HASH;
-      const hashActual = generarHash(hashAnterior + tipo + referenciaId + hashFinal + ts);
+      const hashActual = hashDeBloque(hashAnterior, tipo, referenciaId, hashFinal, ts);
 
       return tx.blockchainSimulada.create({
         data: { hashActual, hashAnterior, tipoRegistro: tipo, referenciaId, hashDatos, funcionMatem: fmat, hashFinal, timestamp: new Date(ts) },
@@ -124,7 +94,7 @@ export class BlockchainService {
   }
 
   async verificarIntegridad(tipo: TipoRegistro, referenciaId: string, datosActuales: Record<string, unknown>): Promise<ResultadoVerificacion> {
-    const bloque = await this.prisma.blockchainSimulada.findFirst({ where: { tipoRegistro: tipo, referenciaId }, orderBy: { timestamp: 'desc' } });
+    const bloque = await this.prisma.blockchainSimulada.findFirst({ where: { tipoRegistro: tipo, referenciaId }, orderBy: { indice: 'desc' } });
 
     if (!bloque) {
       return { valido: false, tipoAlerta: 'SIN_REGISTRO', hashEsperado: '', hashAlmacenado: null, mensaje: `No existe registro en la cadena para ${tipo}:${referenciaId}` };
@@ -143,45 +113,79 @@ export class BlockchainService {
       mensaje: valido ? `Integridad confirmada para ${tipo}:${referenciaId}` : `⚠️ ALERTA: datos manipulados en ${tipo}:${referenciaId}`,
     };
 
-    await this.prisma.logIntegridad.create({
-      data: { tipoAlerta: resultado.tipoAlerta, tipoRegistro: tipo, referenciaId, detalles: resultado.mensaje },
-    });
+    // Solo se registra la anomalia. Antes se escribia una fila por cada consulta,
+    // incluidas las exitosas: cualquier usuario con sesion podia llenar la tabla de
+    // auditoria de ruido y ahogar las alertas que importan.
+    if (!valido) {
+      await this.prisma.logIntegridad.create({
+        data: { tipoAlerta: resultado.tipoAlerta, tipoRegistro: tipo, referenciaId, detalles: resultado.mensaje },
+      });
+    }
 
     return resultado;
   }
 
   async verificarCadena(): Promise<ResultadoCadena> {
-    const bloques = await this.prisma.blockchainSimulada.findMany({ orderBy: { timestamp: 'asc' } });
-    const corruptos: ResultadoCadena['bloquesCorruptos'] = [];
-    const yaAgregados = new Set<string>();
+    // Mismo criterio que registrarEnBlockchainSimulada: `indice`, nunca `timestamp`.
+    const bloques = await this.prisma.blockchainSimulada.findMany({ orderBy: { indice: 'asc' } });
+    const corruptos: BloqueRoto[] = [];
+    const porId = new Map<string, BloqueRoto>();
+    const hashesConocidos = new Set(bloques.map((b) => b.hashActual));
 
-    const agregarCorrupto = (i: number, b: (typeof bloques)[0]) => {
-      if (!yaAgregados.has(b.id)) {
-        yaAgregados.add(b.id);
-        corruptos.push({ indice: i, id: b.id, tipo: b.tipoRegistro, referenciaId: b.referenciaId });
+    const marcar = (i: number, b: (typeof bloques)[0], motivo: MotivoRuptura) => {
+      let roto = porId.get(b.id);
+      if (!roto) {
+        roto = { indice: i, indiceCadena: b.indice.toString(), id: b.id, tipo: b.tipoRegistro, referenciaId: b.referenciaId, motivos: [] };
+        porId.set(b.id, roto);
+        corruptos.push(roto);
       }
+      if (!roto.motivos.includes(motivo)) roto.motivos.push(motivo);
     };
+
+    let segmentos = bloques.length > 0 ? 1 : 0;
 
     for (let i = 0; i < bloques.length; i++) {
       const b = bloques[i];
       const ts = b.timestamp.toISOString();
 
-      const hashEsperado = generarHash(b.hashAnterior + b.tipoRegistro + b.referenciaId + b.hashFinal + ts);
-      if (hashEsperado !== b.hashActual) agregarCorrupto(i, b);
+      const hashEsperado = hashDeBloque(b.hashAnterior, b.tipoRegistro, b.referenciaId, b.hashFinal, ts);
+      if (hashEsperado !== b.hashActual) marcar(i, b, 'HASH_ALTERADO');
 
-      if (i > 0 && b.hashAnterior !== bloques[i - 1].hashActual) agregarCorrupto(i, b);
+      const hashFinalRecalc = hashFinalDesdeAlmacenado(b.hashDatos, b.funcionMatem, ts);
+      if (hashFinalRecalc !== b.hashFinal) marcar(i, b, 'HASH_FINAL_ALTERADO');
 
-      const hashFinalRecalc = generarHash(b.hashDatos + b.funcionMatem + SALT + ts);
-      if (hashFinalRecalc !== b.hashFinal) agregarCorrupto(i, b);
+      if (i > 0) {
+        const previo = bloques[i - 1];
+        if (b.hashAnterior !== previo.hashActual) {
+          // El padre existe en otro sitio de la tabla -> el orden esta mal.
+          // El padre no existe en ninguna parte -> ese bloque fue borrado.
+          marcar(i, b, hashesConocidos.has(b.hashAnterior) ? 'ORDEN_INCONSISTENTE' : 'PADRE_AUSENTE');
+          segmentos += 1;
+        }
+        // Un hueco en el contador es evidencia independiente de un borrado: sobrevive
+        // aunque quien borre reescriba los enlaces de los bloques vecinos.
+        if (b.indice - previo.indice > 1n) marcar(i, b, 'HUECO_DE_INDICE');
+      }
     }
 
     if (corruptos.length > 0) {
-      await this.prisma.logIntegridad.create({
-        data: { tipoAlerta: 'CADENA_INVALIDA', tipoRegistro: 'sistema', referenciaId: 'cadena_completa', detalles: `Bloques corruptos: ${corruptos.map((c) => c.id).join(', ')}` },
+      // La misma cadena rota verificada cinco veces son cinco alertas identicas, y el
+      // historial deja de leerse. Se registra solo cuando el conjunto de bloques
+      // afectados cambia respecto de la ultima alerta abierta.
+      const detalles = `Cadena en ${segmentos} segmentos. ${corruptos.map((c) => `${c.id} (${c.motivos.join('+')})`).join('; ')}`;
+      const ultima = await this.prisma.logIntegridad.findFirst({
+        where: { tipoAlerta: 'CADENA_INVALIDA', revisadaEn: null },
+        orderBy: { timestamp: 'desc' },
+        select: { detalles: true },
       });
+      if (ultima?.detalles !== detalles) {
+        await this.prisma.logIntegridad.create({
+          data: { tipoAlerta: 'CADENA_INVALIDA', tipoRegistro: 'sistema', referenciaId: 'cadena_completa', detalles },
+        });
+      }
     }
 
-    return { integra: corruptos.length === 0, totalBloques: bloques.length, bloquesCorruptos: corruptos };
+    return { integra: corruptos.length === 0, totalBloques: bloques.length, segmentos, bloquesCorruptos: corruptos };
   }
 
   async obtenerDatosCanonicos(tipo: TipoRegistro, id: string): Promise<Record<string, unknown> | null> {
