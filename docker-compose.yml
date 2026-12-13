@@ -29,6 +29,11 @@ services:
       BETTER_AUTH_URL: http://${SIGGAN_HOST}:4000
       JWT_SECRET: ${JWT_SECRET}
       BLOCKCHAIN_SALT: ${BLOCKCHAIN_SALT}
+      # Llaves privadas ML-DSA-65 (post-cuanticas), montadas como secretos de Docker:
+      # fuera de la base y fuera de la imagen. Se generan con ./generar-llaves.sh.
+      BLOCKCHAIN_SIGNING_KEY_FILE: /run/secrets/chain_signing_key
+      AUTH_SIGNING_KEY_FILE: /run/secrets/auth_signing_key
+      DEVICE_TOKEN_TTL_DAYS: ${DEVICE_TOKEN_TTL_DAYS:-30}
       FRONTEND_URL: http://${SIGGAN_HOST}:3000
       IRIS_SERVICE_URL: http://iris-service:5000
     ports:
@@ -36,9 +41,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    secrets:
+      - chain_signing_key
+      - auth_signing_key
     volumes:
       - uploads_data:/app/uploads
       - ./Backend/iris_db.json:/app/iris_db.json
+      # Llaves PUBLICAS y politica de firmas, de solo lectura. Se montan desde el host (y no
+      # solo se copian a la imagen) para poder agregar una llave tras rotarla sin reconstruir.
+      # A proposito NO viven en la base: quien escribiera ahi podria insertar la suya.
+      - ./Backend/config:/app/config:ro
 
   iris-service:
     build:
@@ -110,3 +122,11 @@ volumes:
   postgres_data:
   uploads_data:
   redis_data:
+
+# Llaves privadas post-cuanticas. Archivos del host (Backend/secrets/, fuera de git),
+# creados por ./generar-llaves.sh con modo 0400.
+secrets:
+  chain_signing_key:
+    file: ./Backend/secrets/chain_signing_key.pem
+  auth_signing_key:
+    file: ./Backend/secrets/auth_signing_key.pem

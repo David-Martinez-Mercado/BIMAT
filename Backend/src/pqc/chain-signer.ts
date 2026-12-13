@@ -119,16 +119,24 @@ interface Firmante {
 
 let firmante: Firmante | null = null;
 
-function verificarPermisosDelArchivo(ruta: string): void {
-  // En Windows los bits de modo no significan nada; en Linux/Docker sí.
+/**
+ * La llave privada no puede ser legible por otros usuarios del sistema. En Windows los
+ * bits de modo no significan nada. En Docker Desktop (Windows/macOS) un bind mount aparece
+ * como 0777 aunque el archivo este protegido en el host: ahi, y solo ahi, se puede
+ * relajar con PQC_PERMISOS_ESTRICTOS=false. En el servidor Linux NO se relaja.
+ */
+export function verificarPermisosDeLlave(ruta: string): void {
   if (process.platform === 'win32') return;
   const modo = fs.statSync(ruta).mode & 0o777;
-  if ((modo & 0o077) !== 0) {
-    throw new Error(
-      `[pqc] ${ruta} tiene permisos ${modo.toString(8)}: la llave privada no puede ser legible por otros. `
-      + 'Ejecuta: chmod 400 ' + ruta,
-    );
+  if ((modo & 0o077) === 0) return;
+  if (process.env.PQC_PERMISOS_ESTRICTOS === 'false') {
+    console.warn(`[pqc] AVISO: ${ruta} tiene permisos ${modo.toString(8)} y PQC_PERMISOS_ESTRICTOS=false lo permite. No uses esto en un servidor.`);
+    return;
   }
+  throw new Error(
+    `[pqc] ${ruta} tiene permisos ${modo.toString(8)}: la llave privada no puede ser legible por otros. `
+    + 'Ejecuta: chmod 400 ' + ruta,
+  );
 }
 
 export function obtenerFirmante(): Firmante {
@@ -151,7 +159,7 @@ export function obtenerFirmante(): Firmante {
     );
   }
   if (!fs.existsSync(ruta)) throw new Error(`[pqc] No existe la llave privada de la cadena en ${ruta}`);
-  verificarPermisosDelArchivo(ruta);
+  verificarPermisosDeLlave(ruta);
 
   const privada = crypto.createPrivateKey(fs.readFileSync(ruta, 'utf8'));
   if (privada.asymmetricKeyType !== 'ml-dsa-65') {

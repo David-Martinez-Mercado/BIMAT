@@ -22,8 +22,8 @@
     "db:studio": "npx prisma studio",
     "db:generate": "npx prisma generate",
     "blockchain:diagnosticar": "tsx scripts/diagnosticar-cadena.ts",
-    "pqc:generar-llave": "tsx scripts/generar-llave-pqc.ts",
-    "blockchain:generar-llave": "tsx scripts/generar-llave-pqc.ts --tipo cadena",
+    "pqc:generar-llave": "node scripts/generar-llave-pqc.js",
+    "blockchain:generar-llave": "node scripts/generar-llave-pqc.js --tipo cadena --salida secrets/chain_signing_key.pem",
     "blockchain:reregistrar": "tsx scripts/reregistrar-blockchain.ts",
     "blockchain:reintentar": "tsx scripts/reregistrar-blockchain.ts --reintentar-sin-sellar"
   },

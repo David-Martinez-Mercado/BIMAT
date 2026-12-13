@@ -18,7 +18,7 @@
 import crypto, { KeyObject } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { idDeLlave } from './chain-signer';
+import { idDeLlave, verificarPermisosDeLlave } from './chain-signer';
 
 export const CONTEXTO_AUTH = 'BIMAT/auth/v1';
 const ALG = 'ML-DSA-65';
@@ -80,9 +80,7 @@ export function obtenerFirmanteAuth(): Firmante {
     throw new Error('[pqc] AUTH_SIGNING_KEY_FILE no está definida: no se emiten tokens de dispositivo. Genera el par con `npm run pqc:generar-llave -- --tipo auth --salida <ruta>`.');
   }
   if (!fs.existsSync(ruta)) throw new Error(`[pqc] No existe la llave privada de autenticación en ${ruta}`);
-  if (process.platform !== 'win32' && (fs.statSync(ruta).mode & 0o077) !== 0) {
-    throw new Error(`[pqc] ${ruta} es legible por otros usuarios: chmod 400 ${ruta}`);
-  }
+  verificarPermisosDeLlave(ruta);
 
   const privada = crypto.createPrivateKey(fs.readFileSync(ruta, 'utf8'));
   if (privada.asymmetricKeyType !== 'ml-dsa-65') {
