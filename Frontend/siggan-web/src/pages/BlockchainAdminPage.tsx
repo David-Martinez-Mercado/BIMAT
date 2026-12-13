@@ -36,6 +36,10 @@ const MOTIVO_RUPTURA: Record<string, string> = {
   PADRE_AUSENTE: 'falta el bloque anterior (borrado)',
   ORDEN_INCONSISTENTE: 'orden inconsistente',
   HUECO_DE_INDICE: 'hueco en el contador',
+  // Firma post-cuantica (ML-DSA-65): con ella un atacante que reescribe la cadena y
+  // recalcula todos los hashes igual se delata, porque no puede refirmar.
+  FIRMA_INVALIDA: 'firma ML-DSA inválida',
+  FIRMA_AUSENTE: 'firma ML-DSA ausente',
 };
 
 const BlockchainAdminPage: React.FC = () => {
@@ -291,6 +295,9 @@ const BlockchainAdminPage: React.FC = () => {
                     <div className="flex items-center gap-2 flex-wrap">
                       <Badge variant="primary" className="bg-violet-50 text-violet-700">{b.tipoRegistro}</Badge>
                       <span className="text-xs text-slate-500 font-mono">{b.referenciaId?.slice(0,12)}...</span>
+                      {b.firmado
+                        ? <span title={`Llave ${b.llaveId?.slice(0, 12)}…`}><Badge variant="primary" className="bg-emerald-50 text-emerald-700">Firmado {b.algoritmoFirma}</Badge></span>
+                        : <Badge variant="primary" className="bg-slate-100 text-slate-500">Sin firma</Badge>}
                     </div>
                     <p className="text-xs text-slate-400 mt-0.5">{new Date(b.timestamp).toLocaleString('es-MX')}</p>
                   </div>
@@ -346,7 +353,7 @@ const BlockchainAdminPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 text-sm">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                 <Card padding="sm">
                   <p className="text-slate-400 text-xs">Total bloques</p>
                   <p className="font-bold text-lg text-slate-800">{verificacion.totalBloques}</p>
@@ -355,6 +362,15 @@ const BlockchainAdminPage: React.FC = () => {
                   <p className="text-slate-400 text-xs">Segmentos de cadena</p>
                   <p className={cn('font-bold text-lg', verificacion.segmentos > 1 ? 'text-amber-700' : 'text-slate-800')}>
                     {verificacion.segmentos ?? 1}
+                  </p>
+                </Card>
+                <Card padding="sm">
+                  <p className="text-slate-400 text-xs">Firmas ML-DSA válidas</p>
+                  <p className="font-bold text-lg text-slate-800">
+                    {verificacion.bloquesFirmados ?? 0}
+                    {verificacion.bloquesSinFirmaLegado > 0 && (
+                      <span className="text-xs font-normal text-slate-400 ml-1">+{verificacion.bloquesSinFirmaLegado} anteriores sin firma</span>
+                    )}
                   </p>
                 </Card>
                 <Card padding="sm" className={verificacion.bloquesCorruptos?.length > 0 ? 'bg-red-50 border-red-200' : ''}>

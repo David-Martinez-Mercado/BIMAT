@@ -1,5 +1,6 @@
 # ── Etapa 1: build ────────────────────────────────────────────────────────────
-FROM node:20-slim AS builder
+# Node 24: trae OpenSSL 3.5, que incluye ML-DSA/ML-KEM (FIPS 204/203). Node 20 no los tiene.
+FROM node:24-slim AS builder
 
 WORKDIR /app
 
@@ -14,7 +15,7 @@ COPY . .
 RUN npm run build:nest
 
 # ── Etapa 2: runtime ──────────────────────────────────────────────────────────
-FROM node:20-slim
+FROM node:24-slim
 
 RUN apt-get update && apt-get install -y \
     chromium \
@@ -29,6 +30,8 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist-nest ./dist-nest
 COPY prisma ./prisma
 COPY Formatos ./Formatos
+# Llaves PUBLICAS de verificacion y politica de firmas: viajan con la imagen, no con la base.
+COPY config ./config
 
 # Genera el engine binary de Prisma para el entorno runtime actual
 RUN DATABASE_URL=postgresql://dummy:dummy@localhost:5432/dummy ./node_modules/.bin/prisma generate

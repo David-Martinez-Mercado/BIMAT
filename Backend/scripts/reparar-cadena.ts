@@ -47,6 +47,18 @@ async function main() {
   // Cascada desde el bloque roto hasta el final
   console.log(`Reparando ${bloques.length - inicioReparacion} bloques en cascada...\n`);
 
+  // Reescribir hashActual invalida la firma ML-DSA de ese bloque y de todos los que
+  // siguen: la firma cubre `indice|hashActual`. Una "reparacion" asi convertiria una
+  // cadena rota en otra cadena rota, y quitar a mano las firmas es justo lo que la
+  // verificacion trata como ataque. Con bloques firmados, la salida es volver a sellar.
+  if (!dryRun && bloques.slice(inicioReparacion).some((b) => b.firma)) {
+    console.error(
+      'Hay bloques FIRMADOS en el tramo a reparar. Reescribir sus hashes invalidaria las firmas ML-DSA.\n'
+      + 'Usa `npm run blockchain:reregistrar` (vuelve a registrar y firmar) en lugar de reparar en sitio.',
+    );
+    process.exit(1);
+  }
+
   let hashAnteriorCorrecto = bloques[inicioReparacion - 1].hashActual;
   let reparados = 0;
 

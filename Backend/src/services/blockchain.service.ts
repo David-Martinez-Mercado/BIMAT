@@ -19,10 +19,12 @@ import prisma from '../config/database';
 // sobre la misma tabla que el modulo Nest: el dia que una copia cambiara, la otra
 // habria declarado corrupta la cadena entera. Ver blockchain-core.ts.
 import {
-  ADVISORY_LOCK_ID, GENESIS_HASH, SALT, N,
-  generarHash, funcionMatematica, generarHashFinal, hashDeBloque,
-  hashFinalDesdeAlmacenado, serializar,
+  GENESIS_HASH, SALT, N,
+  generarHash, funcionMatematica, generarHashFinal,
+  serializar,
 } from '../blockchain-core';
+import { anexarBloque } from '../blockchain-append';
+import { cargarPolitica, verificarFirmaBloque } from '../pqc/chain-signer';
 
 export { generarHash, funcionMatematica, generarHashFinal, serializar, SALT, N, GENESIS_HASH };
 
@@ -79,35 +81,11 @@ export async function registrarEnBlockchainSimulada(
   const fmat      = funcionMatematica(payload);
   const hashFinal = generarHashFinal(payload, ts);
 
-  // pg_advisory_xact_lock serializa escrituras concurrentes en la cadena.
-  // El lock se libera automáticamente al terminar la transacción.
-  const bloque = await prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_ID})`;
-
-    // Por `indice`, no por `timestamp`: mismo criterio que el modulo Nest, que
-    // escribe en esta misma tabla. Si los dos ordenaran distinto, cada uno veria la
-    // cadena del otro como rota.
-    const ultimo = await tx.blockchainSimulada.findFirst({
-      orderBy: { indice: 'desc' },
-      select:  { hashActual: true },
-    });
-    const hashAnterior = ultimo?.hashActual ?? GENESIS_HASH;
-
-    const hashActual = hashDeBloque(hashAnterior, tipo, referenciaId, hashFinal, ts);
-
-    return tx.blockchainSimulada.create({
-      data: {
-        hashActual,
-        hashAnterior,
-        tipoRegistro: tipo,
-        referenciaId,
-        hashDatos,
-        funcionMatem: fmat,
-        hashFinal,
-        timestamp:    new Date(ts),
-      },
-    });
-  });
+  // Lock, enlace con el bloque anterior, indice y firma ML-DSA viven en anexarBloque,
+  // el unico camino de escritura de la cadena (lo comparte el servicio Nest).
+  const bloque = await prisma.$transaction((tx) =>
+    anexarBloque(tx, { tipo, referenciaId, hashDatos, funcionMatem: fmat, hashFinal, ts }),
+  );
 
   return { blockId: bloque.id, hashActual: bloque.hashActual, hashFinal: bloque.hashFinal };
 }
@@ -178,6 +156,12 @@ export async function verificarCadena(): Promise<ResultadoCadena> {
   const corruptos: ResultadoCadena['bloquesCorruptos'] = [];
   const yaAgregados = new Set<string>();
 
+  // Misma regla que el servicio Nest: la firma es obligatoria desde el indice de la
+  // politica versionada, o desde el primer bloque firmado si no hay politica.
+  const politica = cargarPolitica();
+  const primerFirmado = bloques.find((x) => x.firma);
+  const exigirDesde = politica.firmasObligatoriasDesde ?? (primerFirmado ? primerFirmado.indice : null);
+
   const agregarCorrupto = (i: number, b: typeof bloques[0]) => {
     if (!yaAgregados.has(b.id)) {
       yaAgregados.add(b.id);
@@ -205,6 +189,12 @@ export async function verificarCadena(): Promise<ResultadoCadena> {
     // 3. Verificar coherencia interna: hashFinal = SHA256(hashDatos + funcionMatem + SALT + ts)
     const hashFinalRecalc = generarHash(b.hashDatos + b.funcionMatem + SALT + ts);
     if (hashFinalRecalc !== b.hashFinal) {
+      agregarCorrupto(i, b);
+    }
+
+    // 4. Firma post-cuantica (ML-DSA-65)
+    const firma = verificarFirmaBloque(b, politica);
+    if (firma.estado === 'INVALIDA' || (firma.estado === 'SIN_FIRMA' && exigirDesde !== null && b.indice >= exigirDesde)) {
       agregarCorrupto(i, b);
     }
   }

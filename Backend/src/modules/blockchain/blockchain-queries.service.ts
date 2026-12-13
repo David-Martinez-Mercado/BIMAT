@@ -4,6 +4,13 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuthUser } from '../../auth/decorators/current-user.decorator';
 import { TipoRegistro } from './blockchain.service';
 
+// La firma (3.3 KB en base64) no viaja en los listados: se expone solo si hay una y con
+// que algoritmo/llave se hizo. Verificarla es trabajo de verificarCadena.
+function conEstadoDeFirma<T extends { firma: string | null }>(b: T): Omit<T, 'firma'> & { firmado: boolean } {
+  const { firma, ...resto } = b;
+  return { ...resto, firmado: firma !== null };
+}
+
 const TIPOS_VALIDOS: TipoRegistro[] = ['animal', 'evento', 'certificado', 'venta', 'usuario', 'propietario', 'upp', 'formulario', 'historial_arete', 'documento'];
 
 // Espejo de routes/blockchain.ts — consultas/listados de la cadena, separado del
@@ -18,7 +25,7 @@ export class BlockchainQueriesService {
       this.prisma.blockchainSimulada.count({ where }),
       this.prisma.blockchainSimulada.findMany({ where, orderBy: { indice: 'desc' }, skip: (page - 1) * limit, take: limit }),
     ]);
-    return { total, pagina: page, porPagina: limit, totalPaginas: Math.ceil(total / limit), bloques };
+    return { total, pagina: page, porPagina: limit, totalPaginas: Math.ceil(total / limit), bloques: bloques.map(conEstadoDeFirma) };
   }
 
   async alertas(page = 1, limit = 50, tipoAlerta?: string, incluirRevisadas = false) {
@@ -103,7 +110,7 @@ export class BlockchainQueriesService {
       tipo, referenciaId: id, totalRegistros: todosBloques.length,
       primerRegistro: todosBloques[0]?.timestamp ?? null,
       ultimoRegistro: todosBloques[todosBloques.length - 1]?.timestamp ?? null,
-      historialBloques: todosBloques, logsIntegridad: todosLogs,
+      historialBloques: todosBloques.map(conEstadoDeFirma), logsIntegridad: todosLogs,
     };
   }
 }

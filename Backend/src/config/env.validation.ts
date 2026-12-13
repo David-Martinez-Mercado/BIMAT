@@ -1,4 +1,5 @@
 import { motivoSecretoInvalido } from './secrets';
+import { obtenerFirmante } from '../pqc/chain-signer';
 
 /**
  * Valida al arrancar los secretos que sostienen la seguridad del sistema. En producción
@@ -9,6 +10,7 @@ import { motivoSecretoInvalido } from './secrets';
  *  - BETTER_AUTH_SECRET: firma las cookies de sesión de la web.
  *  - BLOCKCHAIN_SALT: sal de la cadena de integridad. El valor heredado
  *    (SIGGAN_INTEGRITY_SALT_2026) está en el historial de git: no vale.
+ *  - BLOCKCHAIN_SIGNING_KEY_FILE: llave privada ML-DSA-65 que firma cada bloque.
  */
 export function validarEnvSeguridad(): void {
   const advertencias: string[] = [];
@@ -16,6 +18,14 @@ export function validarEnvSeguridad(): void {
   for (const nombre of ['JWT_SECRET', 'BETTER_AUTH_SECRET', 'BLOCKCHAIN_SALT']) {
     const motivo = motivoSecretoInvalido(process.env[nombre]);
     if (motivo) advertencias.push(`${nombre} ${motivo}`);
+  }
+
+  // La cadena no escribe bloques sin firma: sin una llave ML-DSA valida, registrar un
+  // animal o un evento dejaria alertas SIN_SELLAR. Mejor enterarse al arrancar.
+  try {
+    obtenerFirmante();
+  } catch (e) {
+    advertencias.push(`llave de firma de la cadena: ${(e as Error).message}`);
   }
 
   if (advertencias.length > 0) {

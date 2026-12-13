@@ -533,6 +533,15 @@ model BlockchainSimulada {
   hashFinal    String // FINAL_HASH del dato (lo que se verifica)
   timestamp    DateTime @default(now())
 
+  // Firma post-cuantica del bloque (ML-DSA-65, FIPS 204) sobre `BIMAT-CHAIN-v1|indice|hashActual`.
+  // Nullable solo para bloques escritos antes de que existiera la firma; ver
+  // config/chain-public-keys/politica.json para saber desde que indice es obligatoria.
+  // Las llaves PUBLICAS no se guardan aqui a proposito: quien pueda escribir en la tabla
+  // podria insertar la suya y refirmar todo. Viven en el repositorio, dentro de la imagen.
+  firma          String?
+  algoritmoFirma String?
+  llaveId        String?
+
   @@index([tipoRegistro, referenciaId])
   @@map("blockchain_simulada")
 }

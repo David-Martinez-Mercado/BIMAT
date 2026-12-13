@@ -22,6 +22,11 @@ export class BloqueSimulado {
   @Field() funcionMatem: string;
   @Field() hashFinal: string;
   @Field() timestamp: Date;
+  // Firma post-cuantica (ML-DSA-65). La firma en si (3.3 KB) no se expone en los
+  // listados; quien quiera verificarla recorre la cadena con verificarCadenaCompleta.
+  @Field() firmado: boolean;
+  @Field(() => String, { nullable: true }) algoritmoFirma?: string | null;
+  @Field(() => String, { nullable: true }) llaveId?: string | null;
 }
 
 @ObjectType()
@@ -58,6 +63,7 @@ export class BloqueCorrupto {
   @Field() tipo: string;
   @Field() referenciaId: string;
   // HASH_ALTERADO | HASH_FINAL_ALTERADO | PADRE_AUSENTE | ORDEN_INCONSISTENTE | HUECO_DE_INDICE
+  // | FIRMA_INVALIDA | FIRMA_AUSENTE
   @Field(() => [String]) motivos: string[];
 }
 
@@ -67,6 +73,9 @@ export class ResultadoCadena {
   @Field(() => Int) totalBloques: number;
   @Field(() => Int) segmentos: number;
   @Field(() => [BloqueCorrupto]) bloquesCorruptos: BloqueCorrupto[];
+  // Bloques con firma ML-DSA valida, y bloques anteriores a la politica de firmas.
+  @Field(() => Int) bloquesFirmados: number;
+  @Field(() => Int) bloquesSinFirmaLegado: number;
   @Field() mensaje: string;
 }
 

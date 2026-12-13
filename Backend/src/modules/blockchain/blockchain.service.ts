@@ -15,10 +15,12 @@ import { PrismaService } from '../../prisma/prisma.service';
 // Ver la cabecera de blockchain-core.ts: dos copias de una formula de hash sobre la
 // misma tabla es una bomba de tiempo, no una duplicacion cosmetica.
 import {
-  ADVISORY_LOCK_ID, GENESIS_HASH, TipoRegistro,
+  TipoRegistro,
   generarHash, funcionMatematica, generarHashFinal, hashDeBloque,
   hashFinalDesdeAlmacenado, serializar,
 } from '../../blockchain-core';
+import { anexarBloque } from '../../blockchain-append';
+import { cargarPolitica, verificarFirmaBloque } from '../../pqc/chain-signer';
 
 export { generarHash, funcionMatematica, generarHashFinal };
 export type { TipoRegistro };
@@ -40,7 +42,9 @@ export type MotivoRuptura =
   | 'HASH_FINAL_ALTERADO'  // hashDatos/funcionMatem no producen el hashFinal guardado
   | 'PADRE_AUSENTE'        // hashAnterior no corresponde a ningun bloque de la tabla
   | 'ORDEN_INCONSISTENTE'  // el padre existe, pero no es el bloque anterior
-  | 'HUECO_DE_INDICE';     // faltan indices entre este bloque y el anterior
+  | 'HUECO_DE_INDICE'      // faltan indices entre este bloque y el anterior
+  | 'FIRMA_INVALIDA'       // la firma ML-DSA no corresponde al bloque (o su llave esta revocada)
+  | 'FIRMA_AUSENTE';       // bloque sin firma donde la politica la exige: alguien la quito
 
 export interface BloqueRoto {
   indice: number;
@@ -58,6 +62,10 @@ export interface ResultadoCadena {
   // perdio el enlace, y el numero dice cuantas veces.
   segmentos: number;
   bloquesCorruptos: BloqueRoto[];
+  // Cuantos bloques llevan una firma valida, y cuantos son anteriores a la politica de
+  // firmas (informativo: no cuentan como corruptos).
+  bloquesFirmados: number;
+  bloquesSinFirmaLegado: number;
 }
 
 @Injectable()
@@ -75,20 +83,11 @@ export class BlockchainService {
     const fmat = funcionMatematica(payload);
     const hashFinal = generarHashFinal(payload, ts);
 
-    const bloque = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${ADVISORY_LOCK_ID})`;
-
-      // Por `indice`, no por `timestamp`: la marca de tiempo empata entre bloques
-      // escritos en el mismo milisegundo y entonces este orden y el de verificarCadena
-      // pueden diferir, con lo que la cadena se declara rota sin que nadie la toque.
-      const ultimo = await tx.blockchainSimulada.findFirst({ orderBy: { indice: 'desc' }, select: { hashActual: true } });
-      const hashAnterior = ultimo?.hashActual ?? GENESIS_HASH;
-      const hashActual = hashDeBloque(hashAnterior, tipo, referenciaId, hashFinal, ts);
-
-      return tx.blockchainSimulada.create({
-        data: { hashActual, hashAnterior, tipoRegistro: tipo, referenciaId, hashDatos, funcionMatem: fmat, hashFinal, timestamp: new Date(ts) },
-      });
-    });
+    // Lock, enlace con el bloque anterior, indice y firma ML-DSA: todo en anexarBloque,
+    // el unico camino de escritura de la cadena (lo comparte el servicio Express heredado).
+    const bloque = await this.prisma.$transaction((tx) =>
+      anexarBloque(tx, { tipo, referenciaId, hashDatos, funcionMatem: fmat, hashFinal, ts }),
+    );
 
     return { blockId: bloque.id, hashActual: bloque.hashActual, hashFinal: bloque.hashFinal };
   }
@@ -144,6 +143,15 @@ export class BlockchainService {
 
     let segmentos = bloques.length > 0 ? 1 : 0;
 
+    // Desde que indice la firma es obligatoria: la politica versionada con el codigo
+    // (no la base, que es justo lo que un atacante puede escribir) o, a falta de ella,
+    // el primer bloque firmado. Los anteriores son "legado" informativo.
+    const politica = cargarPolitica();
+    const primerFirmado = bloques.find((b) => b.firma);
+    const exigirDesde = politica.firmasObligatoriasDesde ?? (primerFirmado ? primerFirmado.indice : null);
+    let firmados = 0;
+    let sinFirmaLegado = 0;
+
     for (let i = 0; i < bloques.length; i++) {
       const b = bloques[i];
       const ts = b.timestamp.toISOString();
@@ -153,6 +161,17 @@ export class BlockchainService {
 
       const hashFinalRecalc = hashFinalDesdeAlmacenado(b.hashDatos, b.funcionMatem, ts);
       if (hashFinalRecalc !== b.hashFinal) marcar(i, b, 'HASH_FINAL_ALTERADO');
+
+      const firma = verificarFirmaBloque(b, politica);
+      if (firma.estado === 'VALIDA') {
+        firmados += 1;
+      } else if (firma.estado === 'INVALIDA') {
+        marcar(i, b, 'FIRMA_INVALIDA');
+      } else if (exigirDesde !== null && b.indice >= exigirDesde) {
+        marcar(i, b, 'FIRMA_AUSENTE');
+      } else {
+        sinFirmaLegado += 1;
+      }
 
       if (i > 0) {
         const previo = bloques[i - 1];
@@ -185,7 +204,10 @@ export class BlockchainService {
       }
     }
 
-    return { integra: corruptos.length === 0, totalBloques: bloques.length, segmentos, bloquesCorruptos: corruptos };
+    return {
+      integra: corruptos.length === 0, totalBloques: bloques.length, segmentos, bloquesCorruptos: corruptos,
+      bloquesFirmados: firmados, bloquesSinFirmaLegado: sinFirmaLegado,
+    };
   }
 
   async obtenerDatosCanonicos(tipo: TipoRegistro, id: string): Promise<Record<string, unknown> | null> {

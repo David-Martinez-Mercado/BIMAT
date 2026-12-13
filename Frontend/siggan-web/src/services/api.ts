@@ -551,7 +551,7 @@ export const getCadena = async (params: any = {}) => {
   const data = await gql<{ cadena: any }>(
     `query($pagina: Int, $limite: Int, $tipo: TipoRegistro) { cadena(pagina: $pagina, limite: $limite, tipo: $tipo) {
       total pagina porPagina totalPaginas
-      bloques { id referenciaId tipoRegistro timestamp hashAnterior hashDatos funcionMatem hashActual hashFinal }
+      bloques { id referenciaId tipoRegistro timestamp hashAnterior hashDatos funcionMatem hashActual hashFinal firmado algoritmoFirma llaveId }
     } }`,
     { pagina: page, limite: limit, ...rest },
   );
@@ -559,7 +559,7 @@ export const getCadena = async (params: any = {}) => {
 };
 
 export const verificarCadenaCompleta = async () => {
-  const data = await gql<{ verificarCadenaCompleta: any }>(`query { verificarCadenaCompleta { integra mensaje totalBloques segmentos bloquesCorruptos { id indice indiceCadena referenciaId tipo motivos } } }`);
+  const data = await gql<{ verificarCadenaCompleta: any }>(`query { verificarCadenaCompleta { integra mensaje totalBloques segmentos bloquesFirmados bloquesSinFirmaLegado bloquesCorruptos { id indice indiceCadena referenciaId tipo motivos } } }`);
   return { data: data.verificarCadenaCompleta };
 };
 
