@@ -1,5 +1,6 @@
 import { motivoSecretoInvalido } from './secrets';
 import { obtenerFirmante } from '../pqc/chain-signer';
+import { obtenerFirmanteAuth } from '../pqc/device-token';
 
 /**
  * Valida al arrancar los secretos que sostienen la seguridad del sistema. En producción
@@ -11,6 +12,7 @@ import { obtenerFirmante } from '../pqc/chain-signer';
  *  - BLOCKCHAIN_SALT: sal de la cadena de integridad. El valor heredado
  *    (SIGGAN_INTEGRITY_SALT_2026) está en el historial de git: no vale.
  *  - BLOCKCHAIN_SIGNING_KEY_FILE: llave privada ML-DSA-65 que firma cada bloque.
+ *  - AUTH_SIGNING_KEY_FILE: llave privada ML-DSA-65 (otra) que firma los tokens de dispositivo.
  */
 export function validarEnvSeguridad(): void {
   const advertencias: string[] = [];
@@ -26,6 +28,14 @@ export function validarEnvSeguridad(): void {
     obtenerFirmante();
   } catch (e) {
     advertencias.push(`llave de firma de la cadena: ${(e as Error).message}`);
+  }
+
+  // Los tokens de dispositivo IoT se firman con otra llave ML-DSA, distinta de la de la
+  // cadena: si una se filtra, la otra sigue siendo de fiar.
+  try {
+    obtenerFirmanteAuth();
+  } catch (e) {
+    advertencias.push(`llave de autenticación de dispositivos: ${(e as Error).message}`);
   }
 
   if (advertencias.length > 0) {

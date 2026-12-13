@@ -1,12 +1,11 @@
 import { BadRequestException, Body, Controller, Post, UnauthorizedException, UseGuards } from '@nestjs/common';
-import * as jwt from 'jsonwebtoken';
 import { auth } from '../../auth/better-auth.config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { IotService } from './iot.service';
 import { CreateLecturaInput } from './dto/create-lectura.input';
 import { CreateAlertaIotInput } from './dto/create-alerta.input';
 import { DeviceTokenGuard } from './device-token.guard';
-import { requireSecret } from '../../config/secrets';
+import { emitirTokenDispositivo } from '../../pqc/device-token';
 
 // Espejo REST de POST /api/iot/lecturas y /api/iot/alertas del Express viejo — el único
 // surface de la API pensado para dispositivos (simulador_iot.js, y a futuro firmware real),
@@ -32,7 +31,9 @@ export class IotIngestController {
     const usuario = await this.prisma.usuario.findUnique({ where: { id: body.user.id }, select: { id: true, email: true, rol: true } });
     if (!usuario) throw new UnauthorizedException('Credenciales inválidas');
 
-    const token = jwt.sign({ sub: usuario.id, rol: usuario.rol }, requireSecret('JWT_SECRET'), { expiresIn: '30d' });
+    // ML-DSA-65, llave propia de autenticacion; vigencia en DEVICE_TOKEN_TTL_DAYS (30 por defecto,
+    // como antes: los gateways llaman a device-login al arrancar y no todos reintentan).
+    const token = emitirTokenDispositivo(usuario.id, usuario.rol);
     return { token, usuario };
   }
 
