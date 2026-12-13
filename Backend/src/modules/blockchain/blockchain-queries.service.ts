@@ -6,9 +6,14 @@ import { TipoRegistro } from './blockchain.service';
 
 // La firma (3.3 KB en base64) no viaja en los listados: se expone solo si hay una y con
 // que algoritmo/llave se hizo. Verificarla es trabajo de verificarCadena.
-function conEstadoDeFirma<T extends { firma: string | null }>(b: T): Omit<T, 'firma'> & { firmado: boolean } {
-  const { firma, ...resto } = b;
-  return { ...resto, firmado: firma !== null };
+//
+// `indice` es BigInt en la base pero el tipo GraphQL es String, y graphql-js no sabe
+// serializar un BigInt ("String cannot represent value"): se convierte aqui.
+export function conEstadoDeFirma<T extends { firma: string | null; indice: bigint }>(
+  b: T,
+): Omit<T, 'firma' | 'indice'> & { firmado: boolean; indice: string } {
+  const { firma, indice, ...resto } = b;
+  return { ...resto, indice: indice.toString(), firmado: firma !== null };
 }
 
 const TIPOS_VALIDOS: TipoRegistro[] = ['animal', 'evento', 'certificado', 'venta', 'usuario', 'propietario', 'upp', 'formulario', 'historial_arete', 'documento'];
