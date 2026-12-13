@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
+import { requireSecret } from '../../config/secrets';
 
 /**
  * Auth REST aparte de Better Auth, solo para el surface de ingesta IoT
@@ -14,7 +15,7 @@ export class DeviceTokenGuard implements CanActivate {
     const token = req.headers.authorization?.replace('Bearer ', '');
     if (!token) throw new UnauthorizedException('Token requerido');
     try {
-      jwt.verify(token, process.env.JWT_SECRET || 'dev-secret');
+      jwt.verify(token, requireSecret('JWT_SECRET'));
       return true;
     } catch {
       throw new UnauthorizedException('Token inválido o vencido');

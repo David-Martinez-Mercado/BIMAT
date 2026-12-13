@@ -1,0 +1,44 @@
+# Node
+node_modules/
+dist/
+Backend/dist-nest/
+*.log
+
+# Secretos y llaves (NUNCA subir)
+.env
+.env.*
+!.env.example
+.claude/
+Backend/secrets/
+secrets/
+*.private.pem
+*.key
+
+# Uploads y archivos generados
+Backend/uploads/
+Backend/iris_db.json
+
+# GraphQL schema autogenerado (Nest code-first)
+Backend/src/schema.gql
+
+# Logs IoT
+para sensores fisicos/logs/*.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+iris-training/venv/
+
+# Base de datos local y respaldos
+*.db
+*.sqlite
+*.dump
+backups/
+
+# OS
+.DS_Store
+Thumbs.db
+para sensores fisicos/Esquemas/.history

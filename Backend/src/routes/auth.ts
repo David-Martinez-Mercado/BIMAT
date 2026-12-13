@@ -4,9 +4,10 @@ import jwt from 'jsonwebtoken';
 import prisma from '../config/database';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { authLimiter } from '../middleware/rateLimits';
+import { requireSecret } from '../config/secrets';
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'siggan-secret-key-2026';
+const JWT_SECRET = requireSecret('JWT_SECRET');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

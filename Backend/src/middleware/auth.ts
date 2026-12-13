@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { requireSecret } from '../config/secrets';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'siggan-secret-key-2026';
+// Sin valor por defecto: si JWT_SECRET falta o es uno publicado, el módulo no carga.
+const JWT_SECRET = requireSecret('JWT_SECRET');
 
 export interface AuthRequest extends Request {
   userId?: string;
