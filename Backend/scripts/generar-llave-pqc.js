@@ -8,9 +8,10 @@
  *   node scripts/generar-llave-pqc.js --tipo auth   --salida secrets/auth_signing_key.pem
  *
  * Hay DOS tipos de llave a proposito y no deben compartirse:
- *   cadena  firma los bloques de la cadena de integridad (contexto BIMAT/chain/v1)
- *   auth    firma los tokens de dispositivo               (contexto BIMAT/auth/v1)
- * Si una se filtra, la otra sigue segura, y una firma de un dominio no vale en el otro.
+ *   cadena  firma los bloques de la cadena de integridad (ML-DSA-65, contexto BIMAT/chain/v1)
+ *   auth    firma los tokens de dispositivo               (ML-DSA-65, contexto BIMAT/auth/v1)
+ *   sello   firma el sello de la cabeza de la cadena      (SLH-DSA-SHA2-128s, BIMAT/seal/v1)
+ * Si una se filtra, las otras siguen seguras, y una firma de un dominio no vale en otro.
  *
  * La PRIVADA se escribe en --salida con modo 0400 y NUNCA se sobrescribe: perderla o
  * pisarla impide firmar bloques nuevos. La PUBLICA va a config/<tipo>-public-keys/
@@ -31,8 +32,8 @@ function argumento(nombre) {
 const tipo = argumento('tipo');
 const salida = argumento('salida');
 
-if ((tipo !== 'cadena' && tipo !== 'auth') || !salida) {
-  console.error('Uso: generar-llave-pqc --tipo <cadena|auth> --salida <ruta del .pem privado>');
+if (!['cadena', 'auth', 'sello'].includes(tipo) || !salida) {
+  console.error('Uso: generar-llave-pqc --tipo <cadena|auth|sello> --salida <ruta del .pem privado>');
   process.exit(2);
 }
 
@@ -42,13 +43,15 @@ if (fs.existsSync(rutaPrivada)) {
   process.exit(1);
 }
 
-const dirPublicas = path.resolve(argumento('publicas') || path.join('config', `${tipo === 'cadena' ? 'chain' : 'auth'}-public-keys`));
+const DIRS = { cadena: 'chain-public-keys', auth: 'auth-public-keys', sello: 'seal-public-keys' };
+const ALGORITMOS = { cadena: 'ml-dsa-65', auth: 'ml-dsa-65', sello: 'slh-dsa-sha2-128s' };
+const dirPublicas = path.resolve(argumento('publicas') || path.join('config', DIRS[tipo]));
 
 let par;
 try {
-  par = crypto.generateKeyPairSync('ml-dsa-65');
+  par = crypto.generateKeyPairSync(ALGORITMOS[tipo]);
 } catch (e) {
-  console.error(`Este Node (${process.version}, OpenSSL ${process.versions.openssl}) no soporta ML-DSA. Usa Node >= 24.`);
+  console.error(`Este Node (${process.version}, OpenSSL ${process.versions.openssl}) no soporta ${ALGORITMOS[tipo]}. Usa Node >= 24.`);
   process.exit(3);
 }
 const { publicKey, privateKey } = par;
@@ -73,10 +76,10 @@ if (tipo === 'cadena') {
 }
 
 console.log(`
-Llave ML-DSA-65 de ${tipo} generada.
+Llave ${ALGORITMOS[tipo]} de ${tipo} generada.
   llaveId : ${llaveId}
   privada : ${rutaPrivada}   (modo 0400 - NO la subas a git, respaldala fuera del servidor)
   publica : ${rutaPublica}   (SI se versiona)
 
-Siguiente paso: ${tipo === 'cadena' ? 'BLOCKCHAIN_SIGNING_KEY_FILE' : 'AUTH_SIGNING_KEY_FILE'}=${rutaPrivada}
+Siguiente paso: ${{ cadena: 'BLOCKCHAIN_SIGNING_KEY_FILE', auth: 'AUTH_SIGNING_KEY_FILE', sello: 'SEAL_SIGNING_KEY_FILE' }[tipo]}=${rutaPrivada}
 `);
