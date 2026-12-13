@@ -1,8 +1,8 @@
 /**
  * Seed de BIMAT: una simulacion COMPLETA del ciclo ganadero (2025 → 2026-12-13).
  *
- *   npm run seed            # aborta si ya hay datos
- *   npm run seed -- --forzar
+ *   npx prisma db seed      # aborta si ya hay datos
+ *   npx tsx prisma/seed.ts --forzar
  *
  * Antes el seed sembraba 30 animales con un solo evento, y los huecos (sin madre, sin
  * pesos, sin ofertas, sin cuentas suspendidas…) rompian el ciclo de trabajo. Aqui hay:
