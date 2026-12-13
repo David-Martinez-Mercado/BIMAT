@@ -3,7 +3,11 @@
 # Aplica las migraciones de Prisma en el servidor (Ubuntu + Docker Compose).
 #
 #   ./migrar-servidor.sh              respalda, muestra lo pendiente, pregunta y aplica
-#   ./migrar-servidor.sh --seed       además corre el seed (es idempotente: upserts)
+#   ./migrar-servidor.sh --seed       además corre el seed (aborta si la base ya tiene datos)
+#   ./migrar-servidor.sh --reiniciar-datos
+#                                     BORRA los datos de BIMAT (conserva las tablas del bot),
+#                                     siembra la simulacion completa y reengancha `contactos`.
+#                                     Exige respaldo y que escribas VACIAR.
 #   ./migrar-servidor.sh -y           sin preguntar (para correrlo desde otro script)
 #   ./migrar-servidor.sh --sin-respaldo
 #
@@ -33,10 +37,12 @@ cd "$(dirname "$0")"
 SEED=0
 RESPALDO=1
 PREGUNTAR=1
+REINICIAR=0
 
 for arg in "$@"; do
   case "$arg" in
     --seed)          SEED=1 ;;
+    --reiniciar-datos) REINICIAR=1; SEED=1 ;;
     --sin-respaldo)  RESPALDO=0 ;;
     -y|--si)         PREGUNTAR=0 ;;
     -h|--help)       sed -n '2,30p' "$0"; exit 0 ;;
@@ -54,8 +60,23 @@ else
   exit 1
 fi
 
+if [ "$REINICIAR" -eq 1 ] && [ "$RESPALDO" -eq 0 ]; then
+  echo "ERROR: --reiniciar-datos borra datos y no se puede combinar con --sin-respaldo."
+  exit 2
+fi
+
+# Llaves privadas post-cuanticas: sin ellas `docker compose up` ni arranca (secretos de Docker)
+# y el backend se niega a firmar bloques. Se generan una sola vez con ./generar-llaves.sh.
+for f in Backend/secrets/chain_signing_key.pem Backend/secrets/auth_signing_key.pem; do
+  if [ ! -f "$f" ]; then
+    echo "ERROR: falta $f"
+    echo "       Genera las llaves una vez con:  ./generar-llaves.sh   (y luego: $DC up -d --build)"
+    exit 1
+  fi
+done
+
 echo
-echo "=== SIGGAN · migración en el servidor ==="
+echo "=== BIMAT · migración en el servidor ==="
 echo
 
 # ── 1. Los servicios tienen que estar arriba ─────────────────────────────────
@@ -174,10 +195,27 @@ $DC exec -T postgres psql -U postgres -d siggan_db -Atc \
 echo
 
 # ── 7. Seed ──────────────────────────────────────────────────────────────────
+if [ "$REINICIAR" -eq 1 ]; then
+  echo "=== REINICIAR DATOS ==="
+  echo "Esto BORRA cuentas, animales, eventos, ofertas, formularios, IoT y TODA la cadena de"
+  echo "bloques de la base 'siggan_db'. Conserva el esquema y las tablas del bot (contactos…)."
+  echo "El respaldo del paso 3 es lo unico que permite volver atras."
+  if [ "$PREGUNTAR" -eq 1 ]; then
+    read -r -p "Escribe VACIAR para continuar: " RESP
+    [ "$RESP" = "VACIAR" ] || { echo "Cancelado: no se toco nada."; exit 1; }
+  fi
+  $DC exec -T postgres psql -U postgres -d siggan_db -v ON_ERROR_STOP=1 < Backend/scripts/reset/vaciar-datos.sql
+  echo
+fi
+
 if [ "$SEED" -eq 1 ]; then
-  echo "=== prisma db seed ==="
-  echo "(es idempotente: hace upsert por correo, no duplica lo que ya existe)"
-  $DC exec -T backend npx prisma db seed
+  echo "=== seed (simulación completa; aborta si la base ya tiene datos) ==="
+  $DC exec -T backend npx tsx prisma/seed.ts
+  if [ "$REINICIAR" -eq 1 ]; then
+    echo
+    echo "=== reenganchar contactos del bot ==="
+    $DC exec -T postgres psql -U postgres -d siggan_db -v ON_ERROR_STOP=1 < Backend/scripts/reset/restaurar-contactos.sql
+  fi
   echo
   echo "Usuarios de ventanilla:"
   $DC exec -T postgres psql -U postgres -d siggan_db -Atc \

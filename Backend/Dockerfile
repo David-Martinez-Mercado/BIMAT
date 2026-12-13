@@ -30,6 +30,10 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist-nest ./dist-nest
 COPY prisma ./prisma
 COPY Formatos ./Formatos
+# El seed (prisma/seed.ts) importa la cadena y el firmante desde src/ y se corre con tsx
+# dentro del contenedor: sin esto, `docker compose exec backend npx tsx prisma/seed.ts` falla.
+COPY src ./src
+COPY tsconfig.json tsconfig.nest.json ./
 # Llaves PUBLICAS de verificacion y politica de firmas: viajan con la imagen, no con la base.
 COPY config ./config
 
